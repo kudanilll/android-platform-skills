@@ -10,11 +10,12 @@ The skills target current AOSP from [android.googlesource.com](https://android.g
 
 ## Skills
 
-| Skill                                    | Use it for                                                                                                                                                                                    |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [aosp-build](skills/aosp-build/SKILL.md) | Checking the build machine and phone, then syncing and building AOSP: branches, lunch targets and release configs, fast module testing with `adb sync`, Cuttlefish, and reading failed builds |
+| Skill                                                      | Use it for                                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [aosp-build](skills/aosp-build/SKILL.md)                   | Checking the build machine and phone, then syncing and building AOSP: branches, lunch targets and release configs, fast module testing with `adb sync`, Cuttlefish, and reading failed builds                                                                           |
+| [aosp-device-bringup](skills/aosp-device-bringup/SKILL.md) | Bringing up a phone that AOSP does not support: getting device, vendor and kernel trees from a GitHub search (LineageOS, other ROMs and OEM sources), from the connected phone and its firmware, or from links the user gives, and porting LineageOS trees to pure AOSP |
 
-More are planned: SELinux policy, framework changes, device bring-up, and debugging on devices.
+More are planned: SELinux policy, framework changes, and debugging on devices.
 
 ## Layout
 
@@ -88,7 +89,10 @@ These skills come from other projects and cover the general parts of platform wo
 
 - Write in English.
 - Keep `SKILL.md` short: what the skill is for, when to use it, the workflow, and which reference file to read for which task.
-- Put long material in `references/`, one topic per file.
+- Keep the `SKILL.md` body under about 5,000 tokens and 500 lines, as the [Agent Skills specification](https://agentskills.io/specification) recommends. Agents load all of it whenever the skill triggers.
+- Put long material in `references/`, one topic per file, linked straight from `SKILL.md`: agents may not follow a link inside a reference file. Say in `SKILL.md` when to read each one. Give a reference file over 100 lines a contents list at the top.
+- Put work an agent would otherwise retype in `scripts/`. Agents run scripts instead of reading them, so a script costs no context. Name it in `SKILL.md` as `bash scripts/<name>.sh`.
+- Test a skill before publishing it: give an agent a task without the skill, then with it, and fix what it still gets wrong.
 - Write the `description` field in the frontmatter so an agent can tell from it alone when to load the skill.
 - When you adapt material from another project, keep its license terms and add it to `NOTICE`.
 
