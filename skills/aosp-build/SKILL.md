@@ -88,11 +88,32 @@ Do not rebuild and reflash the whole image to test a change to a few modules.
 
 Cuttlefish is the virtual device for `aosp_cf_*` products. It needs KVM on the build machine (`ls /dev/kvm`). A cloud VM must have nested virtualization turned on.
 
-1. Install the host packages once: build `cuttlefish-base` and `cuttlefish-user` from [google/android-cuttlefish](https://github.com/google/android-cuttlefish) with `tools/buildutils/build_packages.sh`, install them with `dpkg -i`, run `sudo usermod -aG kvm,cvdnetwork,render $USER`, and reboot.
-2. Build an `aosp_cf_*` target, then start it from the same shell: `launch_cvd --daemon`. Stop it with `stop_cvd`.
-3. `adb devices` lists it. The screen is served over WebRTC at `https://localhost:8443` on the build machine. From a workstation, forward the port first: `ssh -L 8443:localhost:8443 <build-host>`.
+Manage devices with `cvd`. The older `launch_cvd` and `stop_cvd` still exist, but `cvd` replaces them.
 
-The exact steps change between releases. Check [Cuttlefish: get started](https://source.android.com/docs/devices/cuttlefish/get-started).
+Install the host packages once, from Google's apt repository:
+
+```bash
+sudo curl -fsSL https://us-apt.pkg.dev/doc/repo-signing-key.gpg -o /etc/apt/trusted.gpg.d/artifact-registry.asc
+sudo chmod a+r /etc/apt/trusted.gpg.d/artifact-registry.asc
+echo "deb https://us-apt.pkg.dev/projects/android-cuttlefish-artifacts android-cuttlefish main" \
+  | sudo tee -a /etc/apt/sources.list.d/artifact-registry.list
+sudo apt update && sudo apt install cuttlefish-base cuttlefish-user
+sudo usermod -aG kvm,cvdnetwork,render $USER   # no reboot or new login needed
+```
+
+Build an `aosp_cf_*` target, then run these in the same shell, after `lunch`:
+
+```bash
+cvd create      # uses $ANDROID_HOST_OUT and $ANDROID_PRODUCT_OUT from lunch
+cvd fleet       # running devices
+cvd stop        # stop the device; `cvd rm` also deletes its files
+```
+
+Outside a lunched shell, give the paths: `cvd create --host_path=<host tools> --product_path=<images>`. After rebuilding, run `cvd rm`, then `cvd create` again to boot the new images. For a change to a few modules, `adb sync` works on Cuttlefish too.
+
+`adb devices` lists the device (`adb connect localhost:6520` if it does not). The screen is served over WebRTC at `https://localhost:8443` on the build machine. From a workstation, forward the port first: `ssh -L 8443:localhost:8443 <build-host>`.
+
+`cvd` changes faster than AOSP releases. If a flag is rejected, check `cvd help create` and the [android-cuttlefish README](https://github.com/google/android-cuttlefish).
 
 ## When a build fails
 
@@ -123,6 +144,7 @@ Then fix it and rebuild only what failed: `m <module>` from the `FAILED:` line, 
 | Branch or tag names from memory                 | `git ls-remote` the manifest, or `grep '<default' .repo/manifests/default.xml` |
 | Full build and reflash for a one-module change  | `m <module>` and `adb sync`                                                    |
 | Running `envsetup.sh` or `m` on the workstation | Run them on the Linux build machine                                            |
+| `launch_cvd` / `stop_cvd`                       | `cvd create` / `cvd stop`                                                      |
 | `m clobber` as the first fix                    | Read the first `FAILED:` block in `out/error.log`                              |
 
 ## Sources
@@ -130,4 +152,5 @@ Then fix it and rebuild only what failed: `m <module>` from the `FAILED:` line, 
 - [Download the Android source](https://source.android.com/docs/setup/download)
 - [Build Android](https://source.android.com/docs/setup/build/building)
 - [Hardware requirements](https://source.android.com/docs/setup/start/requirements)
+- [google/android-cuttlefish](https://github.com/google/android-cuttlefish): host packages and `cvd`
 - `build/release/release_config_map.textproto` and `build/make/core/build_id.mk` in the tree
