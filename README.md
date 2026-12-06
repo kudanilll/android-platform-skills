@@ -8,9 +8,13 @@ The skills work with any agent that reads the `SKILL.md` format, including Claud
 
 The skills target current AOSP from [android.googlesource.com](https://android.googlesource.com) and are not tied to any one ROM. Notes on older releases or on ROMs built on AOSP, such as LineageOS, are marked as such.
 
-## Status
+## Skills
 
-Early setup. No skills yet.
+| Skill                                    | Use it for                                                                                                                                         |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [aosp-build](skills/aosp-build/SKILL.md) | Syncing and building AOSP: branches, lunch targets and release configs, fast module testing with `adb sync`, Cuttlefish, and reading failed builds |
+
+More are planned: SELinux policy, framework changes, device bring-up, and debugging on devices.
 
 ## Layout
 

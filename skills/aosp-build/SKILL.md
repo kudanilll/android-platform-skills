@@ -1,0 +1,133 @@
+---
+name: aosp-build
+description: 'Use when syncing, configuring or building an AOSP tree or a ROM based on AOSP, or when testing a platform change on a device or in Cuttlefish. Covers repo init and sync, picking the branch, lunch targets and release configs (aosp_current, trunk_staging, cp4a and the like), m and mm, pushing rebuilt modules with adb sync, and reading failed builds ("ninja: build stopped: subcommand failed", out/error.log).'
+---
+
+# AOSP Build
+
+## Overview
+
+Branch names, release configs and lunch targets change with every Android release, and the values an agent remembers are often a release behind. **Look them up in the tree or on android.googlesource.com before you use them.** Each section below says how.
+
+This skill covers the parts that change between releases or that are easy to get wrong. For everything else, such as build host packages, installing `repo`, or Git setup, use what you know and the [AOSP docs](https://source.android.com/docs/setup). Don't leave a step out because this skill does not mention it.
+
+AOSP only builds on Linux, with about 64 GB of RAM and 400 GB of disk. If you run on a different machine (a Windows or macOS workstation that reaches the build machine over SSH), run build commands on the build machine and say which machine each command is for. `build/envsetup.sh` at the tree root tells you that you are in the tree.
+
+## Getting the source
+
+AOSP no longer publishes `main`: its last update was in April 2025. Since 2026 Google pushes source to AOSP twice a year (Q2 and Q4). Use `android-latest-release`, which always points at the newest release:
+
+```bash
+repo init --partial-clone --no-use-superproject -b android-latest-release \
+  -u https://android.googlesource.com/platform/manifest
+repo sync -c -j"$(nproc)"
+```
+
+To pin one release, use its tag instead, such as `-b android-17.0.0_r2`.
+
+Find out which release `android-latest-release` is today:
+
+```bash
+git ls-remote https://android.googlesource.com/platform/manifest | grep -E 'heads/android-latest-release$|tags/android-[0-9]+\.[0-9.]+_r[0-9]+$' | tail
+# in a synced tree, the revision on <default> is the release branch, such as android17-qpr2-release:
+grep '<default' .repo/manifests/default.xml
+```
+
+Run `repo sync` and full builds inside `tmux` or `screen` on the build machine, so a dropped SSH session does not kill them.
+
+## lunch: product, release config, variant
+
+```bash
+source build/envsetup.sh            # once per shell
+lunch <product>-<release_config>-<variant>
+```
+
+| Part             | Use                                                                                          |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| `product`        | A product from an `AndroidProducts.mk`, such as `aosp_cf_x86_64_only_phone` or your device's |
+| `release_config` | `aosp_current` for what the release ships. See below                                         |
+| `variant`        | `userdebug` for development, `user` for release builds, `eng` rarely                         |
+
+**The release config decides which feature flags are on.** It is not a label.
+
+- `aosp_current` is an alias for the release config that matches the tree, `cp4a` on `android17-qpr2-release`. Build with it, or with its target, to get the code the release ships. AOSP's own build docs use it: `lunch aosp_cf_x86_64_only_phone-aosp_current-userdebug`.
+- `trunk_staging` turns on flags that are still in development. `COMMON_LUNCH_CHOICES` and the plain `lunch` menu list it, so it is easy to pick by accident. Use it only to try features that the release has not shipped yet.
+- A ROM may define its own release config. Use the one that the ROM's docs or manifest name.
+
+Look up the values instead of guessing:
+
+```bash
+lunch                                                  # menu of common targets
+grep -A3 'name: "aosp_current"' build/release/release_config_map.textproto   # what aosp_current points to
+ls build/release/release_configs/                      # all release configs
+get_build_var TARGET_PRODUCT TARGET_RELEASE TARGET_BUILD_VARIANT   # what the current shell builds
+```
+
+**Use the same lunch target that built the image on the device.** That includes the release config. A module built with different flags than the rest of the image can crash or act strangely after you push it.
+
+The device only records part of it: `adb shell getprop ro.build.flavor` gives `<product>-<variant>`, but no property holds the release config. Get that from the ROM's build script or docs, or from the shell history on the build machine (`history | grep lunch`). If none of those has it, ask the user. Keep the full lunch command in a build script so the next person does not have to guess.
+
+## Building and testing a change fast
+
+Do not rebuild and reflash the whole image to test a change to a few modules.
+
+| Change                               | Build                                                                                       | Get it onto a userdebug device                                                       |
+| ------------------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| System server (`services/`)          | `m services`                                                                                | `adb root && adb remount && adb sync && adb reboot`                                  |
+| An app (Settings, SystemUI…)         | `m Settings`                                                                                | `adb root && adb remount && adb sync`, then restart the app or reboot                |
+| Native binary or library             | `m <module>`                                                                                | `adb sync`, then restart its service (`adb shell stop <svc>; adb shell start <svc>`) |
+| Only Android.bp or product makefiles | `m nothing`: runs Soong and Kati, builds nothing, fails in minutes if a build file is wrong |                                                                                      |
+
+- `m <module>` works from anywhere in the tree. `mm` builds the modules in the current directory and `mmm <dir>` the modules in `<dir>`.
+- The first `adb remount` on a device disables verity and asks for a reboot. Run `adb remount` again after the reboot.
+- `adb sync` copies only files in `$ANDROID_PRODUCT_OUT` that differ from the device, across all partitions. Add a partition name (`adb sync system_ext`) to limit it.
+- Find a module's name: `allmod | grep -i <word>`. Find where it lives: `pathmod <module>`. Find what it builds: `outmod <module>`.
+- Changes to boot, init, SELinux policy or vendor partitions that are mounted early usually need the image flashed instead.
+
+## Testing in Cuttlefish
+
+Cuttlefish is the virtual device for `aosp_cf_*` products. It needs KVM on the build machine (`ls /dev/kvm`). A cloud VM must have nested virtualization turned on.
+
+1. Install the host packages once: build `cuttlefish-base` and `cuttlefish-user` from [google/android-cuttlefish](https://github.com/google/android-cuttlefish) with `tools/buildutils/build_packages.sh`, install them with `dpkg -i`, run `sudo usermod -aG kvm,cvdnetwork,render $USER`, and reboot.
+2. Build an `aosp_cf_*` target, then start it from the same shell: `launch_cvd --daemon`. Stop it with `stop_cvd`.
+3. `adb devices` lists it. The screen is served over WebRTC at `https://localhost:8443` on the build machine. From a workstation, forward the port first: `ssh -L 8443:localhost:8443 <build-host>`.
+
+The exact steps change between releases. Check [Cuttlefish: get started](https://source.android.com/docs/devices/cuttlefish/get-started).
+
+## When a build fails
+
+`ninja: build stopped: subcommand failed` only says that something failed. The cause is above it, and it is saved:
+
+1. `out/error.log` has only the failed commands and their errors. Read the **first** `FAILED:` block. Later failures are usually fallout from it.
+2. If `out/error.log` is empty, the failure happened in Soong or Kati, before ninja ran. Read `out/soong.log`.
+3. `out/verbose.log.gz` has everything: `zcat out/verbose.log.gz | grep -n -A25 'FAILED:'`.
+
+Then fix it and rebuild only what failed: `m <module>` from the `FAILED:` line, or `m nothing` for build file errors. Ninja resumes where it stopped, so the next full `m` is short.
+
+| Symptom                                                                       | Usual cause and fix                                                                                  |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `error: Android.bp:…: unrecognized property` or `depends on undefined module` | A typo, or a property that this release renamed. Compare with a module of the same type in the tree. |
+| API lint or `current.txt` mismatch after changing a public API                | Run `m update-api`, then review the API file diff and commit it                                      |
+| `Killed`, or Java or Metalava out of memory                                   | Too many jobs for the RAM. Retry with `m -j<fewer>`, and check `dmesg`                               |
+| Errors in files you did not change, after a `repo sync`                       | A half-synced tree. Run `repo sync` again, then `repo status` to find local edits blocking it        |
+
+`m installclean` removes installed files when the image has stale ones. `m clobber` deletes `out/` and costs a full rebuild. Use it only after reading the error.
+
+## Common mistakes
+
+| Mistake                                         | Instead                                                                        |
+| ----------------------------------------------- | ------------------------------------------------------------------------------ |
+| `repo init -b main` or `-b master`              | `-b android-latest-release`, or a release tag                                  |
+| Two-part lunch target, such as `aosp_arm64-eng` | Three parts: `<product>-<release_config>-<variant>`                            |
+| Picking `trunk_staging` for a build to ship     | `aosp_current` or the ROM's own release config                                 |
+| Branch or tag names from memory                 | `git ls-remote` the manifest, or `grep '<default' .repo/manifests/default.xml` |
+| Full build and reflash for a one-module change  | `m <module>` and `adb sync`                                                    |
+| Running `envsetup.sh` or `m` on the workstation | Run them on the Linux build machine                                            |
+| `m clobber` as the first fix                    | Read the first `FAILED:` block in `out/error.log`                              |
+
+## Sources
+
+- [Download the Android source](https://source.android.com/docs/setup/download)
+- [Build Android](https://source.android.com/docs/setup/build/building)
+- [Hardware requirements](https://source.android.com/docs/setup/start/requirements)
+- `build/release/release_config_map.textproto` and `build/make/core/build_id.mk` in the tree
