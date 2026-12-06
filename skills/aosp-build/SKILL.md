@@ -1,6 +1,6 @@
 ---
 name: aosp-build
-description: 'Use when syncing, configuring or building an AOSP tree or a ROM based on AOSP, or when testing a platform change on a device or in Cuttlefish. Covers repo init and sync, picking the branch, lunch targets and release configs (aosp_current, trunk_staging, cp4a and the like), m and mm, pushing rebuilt modules with adb sync, and reading failed builds ("ninja: build stopped: subcommand failed", out/error.log).'
+description: 'Use when syncing, configuring or building an AOSP tree or a ROM based on AOSP, or when testing a platform change on a device or in Cuttlefish, including from Windows through WSL. Covers repo init and sync, picking the branch, lunch targets and release configs (aosp_current, trunk_staging, cp4a and the like), m and mm, pushing rebuilt modules with adb sync, and reading failed builds ("ninja: build stopped: subcommand failed", out/error.log).'
 ---
 
 # AOSP Build
@@ -11,7 +11,58 @@ Branch names, release configs and lunch targets change with every Android releas
 
 This skill covers the parts that change between releases or that are easy to get wrong. For everything else, such as build host packages, installing `repo`, or Git setup, use what you know and the [AOSP docs](https://source.android.com/docs/setup). Don't leave a step out because this skill does not mention it.
 
-AOSP only builds on Linux, with about 64 GB of RAM and 400 GB of disk. If you run on a different machine (a Windows or macOS workstation that reaches the build machine over SSH), run build commands on the build machine and say which machine each command is for. `build/envsetup.sh` at the tree root tells you that you are in the tree.
+**Installing is the user's call.** By default, when something is missing, give the user the commands and stop. That covers `apt`, `sudo`, `repo`, WSL, Cuttlefish packages and `.wslconfig` changes. Install it yourself only when the user asks you to, such as "install it for me" or "install whatever is missing". Then list what you will run first, and check `sudo -n true`: if it fails, `sudo` would ask for a password you cannot type, so give the user the commands instead.
+
+## Where commands run
+
+AOSP only builds on Linux x86_64 (Ubuntu is the tested distro), with about 64 GB of RAM and 400 GB of disk. Say which machine each command is for.
+
+| You run on | Build in                                                                                                         |
+| ---------- | ---------------------------------------------------------------------------------------------------------------- |
+| Linux      | This machine, or the build machine the user names                                                                |
+| Windows    | **WSL 2 with Ubuntu**, if it is installed (`wsl.exe -l -v`). A remote Linux machine over SSH if the user has one |
+| macOS      | A remote Linux machine over SSH                                                                                  |
+
+On Windows, never build in Git Bash, PowerShell or a native Windows toolchain. If there is no WSL distro and no Linux machine, stop and give the user `wsl --install -d Ubuntu-24.04`. It needs an admin PowerShell, so the user runs it even when they asked you to install things.
+
+When you build in WSL:
+
+- Run Linux commands with `wsl.exe -d <distro> -- bash -lc '<command>'`. The distro's own shell expands `$HOME` and `~`.
+- Keep the tree in the WSL filesystem, such as `~/aosp`. **Never under `/mnt/c` or `/mnt/e`**: Windows drives are slow and case-insensitive, and the build breaks there. Editors on Windows reach the tree at `\\wsl$\<distro>\home\<user>\aosp`. VS Code's WSL extension works best.
+- WSL gets half the PC's RAM by default. For more, the user sets `memory=` and `swap=` under `[wsl2]` in `%UserProfile%\.wslconfig`, then runs `wsl --shutdown`.
+- A USB phone is visible to Windows, not to WSL. The user attaches it to WSL with [usbipd-win](https://github.com/dorssel/usbipd-win): `usbipd list`, `usbipd bind --busid <id>` (admin, once), `usbipd attach --wsl --busid <id>`. For flashing, Windows `fastboot` with the images under `\\wsl$\…` is more reliable, because the phone reconnects in bootloader mode and drops out of WSL.
+
+`build/envsetup.sh` at the tree root tells you that you are in the tree.
+
+## Check the machine first
+
+Before the first sync, build or flash on a machine, run the check script in this skill's folder. It only reads, and installs nothing.
+
+```bash
+bash scripts/check-host.sh <tree-dir>                                       # on the build machine
+ssh <build-host> 'bash -s -- <tree-dir>' < scripts/check-host.sh            # remote Linux machine
+wsl.exe -d <distro> -- bash -s -- '$HOME/aosp' < scripts/check-host.sh      # WSL, from Windows
+```
+
+On Windows without WSL, `bash scripts/check-host.sh` in Git Bash lists the WSL distros and checks the phone.
+
+It reports:
+
+- the OS, CPUs, RAM and free disk, and whether it runs in WSL
+- the build packages from the AOSP docs, `repo`, the Git identity, and `tmux`
+- KVM and `cvd`, for Cuttlefish
+- the tree's manifest branch and the current lunch target, and a tree on a Windows drive
+- the phone on adb: device, build flavor, whether it is a `user` build, and whether the bootloader is locked
+
+Then report to the user, in this order:
+
+1. Each `MISSING` and `WARN` line, and what it blocks.
+2. The commands that fix them. The script prints the `apt-get install` line.
+3. What you will do once they are fixed.
+
+Then wait for the user to run them, or to ask you to, and run the script again before you go on.
+
+If the phone is plugged into a different machine than the build, check it there too: run the script there (Git Bash works on Windows), or `adb devices`.
 
 ## Getting the source
 
@@ -90,7 +141,7 @@ Cuttlefish is the virtual device for `aosp_cf_*` products. It needs KVM on the b
 
 Manage devices with `cvd`. The older `launch_cvd` and `stop_cvd` still exist, but `cvd` replaces them.
 
-Install the host packages once, from Google's apt repository:
+Install the host packages once, from Google's apt repository. As with any install, give the user these commands unless they asked you to run them:
 
 ```bash
 sudo curl -fsSL https://us-apt.pkg.dev/doc/repo-signing-key.gpg -o /etc/apt/trusted.gpg.d/artifact-registry.asc
@@ -143,8 +194,12 @@ Then fix it and rebuild only what failed: `m <module>` from the `FAILED:` line, 
 | Picking `trunk_staging` for a build to ship     | `aosp_current` or the ROM's own release config                                 |
 | Branch or tag names from memory                 | `git ls-remote` the manifest, or `grep '<default' .repo/manifests/default.xml` |
 | Full build and reflash for a one-module change  | `m <module>` and `adb sync`                                                    |
-| Running `envsetup.sh` or `m` on the workstation | Run them on the Linux build machine                                            |
+| Running `envsetup.sh` or `m` outside Linux      | Run them in WSL or on the Linux build machine                                  |
 | `launch_cvd` / `stop_cvd`                       | `cvd create` / `cvd stop`                                                      |
+| Syncing before checking the machine             | Run `scripts/check-host.sh` first                                              |
+| Installing without being asked                  | Suggest the commands; install only when the user asks                          |
+| Building in Git Bash or PowerShell on Windows   | Build in WSL 2, with the tree in `~/aosp`                                      |
+| A tree under `/mnt/c` or `/mnt/e` in WSL        | A tree in the WSL filesystem                                                   |
 | `m clobber` as the first fix                    | Read the first `FAILED:` block in `out/error.log`                              |
 
 ## Sources

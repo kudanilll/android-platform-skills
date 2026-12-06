@@ -10,9 +10,9 @@ The skills target current AOSP from [android.googlesource.com](https://android.g
 
 ## Skills
 
-| Skill                                    | Use it for                                                                                                                                         |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [aosp-build](skills/aosp-build/SKILL.md) | Syncing and building AOSP: branches, lunch targets and release configs, fast module testing with `adb sync`, Cuttlefish, and reading failed builds |
+| Skill                                    | Use it for                                                                                                                                                                                    |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [aosp-build](skills/aosp-build/SKILL.md) | Checking the build machine and phone, then syncing and building AOSP: branches, lunch targets and release configs, fast module testing with `adb sync`, Cuttlefish, and reading failed builds |
 
 More are planned: SELinux policy, framework changes, device bring-up, and debugging on devices.
 
