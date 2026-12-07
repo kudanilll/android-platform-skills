@@ -42,8 +42,8 @@
 
 - Read a denial: `avc: denied { read write } for comm="rmt_storage" name="mem" scontext=u:r:rmt:s0 tcontext=u:object_r:kmem_device:s0 tclass=chr_file`. The braces hold the action, `scontext` is the actor's domain, `tcontext` is the target's type, `tclass` the kind of object, `comm` the process.
 - Collect them: `adb logcat -b events -d | grep 'avc: '` and `adb shell dmesg | grep 'avc: '`.
-- **Confirm with permissive only with the user's yes**, and undo it: `adb root`, then `adb shell setenforce 0` (userdebug and eng builds only), or `androidboot.selinux=permissive` on the kernel command line during early bring-up. Production phones must run enforcing.
-- **Fix in this order:**
+- **Confirm with permissive only with the user's yes**, and undo it: `adb root`, then `adb shell setenforce 0` (userdebug and eng builds only), or `androidboot.selinux=permissive` on the kernel command line during early bring-up (init ignores it on user builds). Production phones must run enforcing.
+- **Fix in this order** (the `aosp-sepolicy` skill has the details and groups denials with `denials.sh`):
   1. The label. A `tcontext` like `u:object_r:vendor_file:s0` or `device:s0` on something that needs its own type means a missing entry in `file_contexts`, `genfs_contexts`, `property_contexts` or `service_contexts`.
   2. A narrow allow rule in the device's policy (`BOARD_VENDOR_SEPOLICY_DIRS`), only for the denial you read.
   3. A `neverallow` failure at build time means the access is forbidden by design. Change the design; don't remove the neverallow.

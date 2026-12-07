@@ -21,7 +21,7 @@
 ## Temporary debugging switches
 
 - `fastboot --disable-verity --disable-verification flash vbmeta vbmeta.img` lets modified images boot. It is a test, not a fix: write it down and flash a normal vbmeta afterwards.
-- `androidboot.selinux=permissive` and `androidboot.init_fatal_panic=true` on the kernel command line are the same: for one test, then removed.
+- `androidboot.selinux=permissive` (honored only on userdebug and eng builds) and `androidboot.init_fatal_panic=true` on the kernel command line are the same: for one test, then removed.
 
 ## A/B phones
 
