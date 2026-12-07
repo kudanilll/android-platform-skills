@@ -16,8 +16,9 @@ The skills target current AOSP from [android.googlesource.com](https://android.g
 | [aosp-device-bringup](skills/aosp-device-bringup/SKILL.md)     | Bringing up a phone that AOSP does not support: getting device, vendor and kernel trees from a GitHub search (LineageOS, other ROMs and OEM sources), from the connected phone and its firmware, or from links the user gives, and porting LineageOS trees to pure AOSP |
 | [aosp-device-debugging](skills/aosp-device-debugging/SKILL.md) | Finding why a build fails on a phone: bootloops, a phone stuck in fastboot, kernel panics, tombstones, ANRs, HALs that keep restarting and SELinux denials, with a read-only log collector and safe fastboot use                                                        |
 | [aosp-sepolicy](skills/aosp-sepolicy/SKILL.md)                 | Writing and fixing SELinux policy for a device: grouping denials and choosing between a label, a file owner and an allow rule, placing policy in the right partition, and reading sepolicy build errors                                                                 |
+| [aosp-kernel](skills/aosp-kernel/SKILL.md)                     | Building a GKI or legacy kernel for a ROM, a KASAN debug kernel, putting the kernel, DTB, DTBO and modules into the AOSP build, and testing it with a way back                                                                                                          |
 
-More are planned: kernel builds and framework changes.
+More are planned: framework changes.
 
 ## Layout
 
