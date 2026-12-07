@@ -209,3 +209,4 @@ Then fix it and rebuild only what failed: `m <module>` from the `FAILED:` line, 
 - [Hardware requirements](https://source.android.com/docs/setup/start/requirements)
 - [google/android-cuttlefish](https://github.com/google/android-cuttlefish): host packages and `cvd`
 - `build/release/release_config_map.textproto` and `build/make/core/build_id.mk` in the tree
+- Build guides of ROMs close to AOSP, for ideas: [GrapheneOS](https://grapheneos.org/build) (Pixel vendor files with `adevtool`, signing releases with your own keys, kernels) and [CalyxOS](https://calyxos.org/docs/development/build/)

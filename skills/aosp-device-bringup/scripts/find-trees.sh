@@ -30,11 +30,13 @@ orgs=$(awk -F'\t' -v oem="$oem" -v d="$dev" -v p="$plat" '
   }' "$list")
 
 probe() { # probe <owner/repo>: one line if the repository exists; renamed ones redirect, so dedupe after
-  gh api "repos/$1" --jq '"\(.full_name)  pushed \(.pushed_at[0:10])\(if .archived then "  ARCHIVED" else "" end)"' 2>/dev/null
+  local o # newer gh prints the error body to stdout on a 404, so keep the output only on success
+  o=$(gh api "repos/$1" --jq '"\(.full_name)  pushed \(.pushed_at[0:10])  default \(.default_branch)\(if .archived then "  ARCHIVED" else "" end)"' 2>/dev/null) && echo "$o"
 }
 branches() { # branches <line from probe>: the line plus the repository's newest branches
-  echo "$1  branches: $(gh api "repos/${1%%  *}/branches?per_page=100" --paginate --jq '.[].name' 2>/dev/null |
-    sort -V | tail -5 | paste -sd ' ')"
+  local b
+  b=$(gh api "repos/${1%%  *}/branches?per_page=100" --paginate --jq '.[].name' 2>/dev/null) || b=
+  echo "$1  branches: $(echo "$b" | sort -V | tail -5 | paste -sd ' ')"
 }
 export -f probe branches
 

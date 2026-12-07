@@ -14,6 +14,7 @@ AxionAOSP-Devices	*	AxionAOSP	2026-12
 AlphaDroid-devices	*	AlphaDroid	2026-12
 SuperiorOS-Devices	*	SuperiorOS	2026-12
 AOSPA	*	Own vendor/aospa; few devices	2026-12
+CalyxOS	*	android<n> branches; Pixel, and LineageOS forks for Motorola, Fairphone, SHIFT (also gitlab.com/CalyxOS)	2026-12
 exynos1280	samsung	a25x a33x a53x m33x m34x s5e8825 s5e8825-common s5e8825-scripts	2026-10-03
 Exynos9611Development	samsung	a51 f41 m21 m31 m31s universal9611 universal9611-common	2026-08-22
 motorola-sm6125	motorola	audio-dlkm doha opensource_audio-kernel rav sm6125 sm6125-common sofiap	2026-12-04

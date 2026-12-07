@@ -61,7 +61,7 @@ It saves `getprop`, kernel version, fstab, VINTF manifests, the vendor file list
 bash scripts/find-trees.sh [--search] <oem> <codename> [platform]    # e.g. xiaomi sweet sm6150; needs gh, logged in
 ```
 
-It first checks a list of known organizations, `assets/known-orgs.tsv`: twelve ROM organizations (LineageOS, TheMuppets, crDroid, Infinity X and more) and over seventy that maintain one platform (such as `mt6768-dev` and `xiaomi-sm6150`). Only when no tree there carries the codename does it search all of GitHub; `--search` forces the search. It also lists the OEM's own sources. For each repository it prints the last push and the newest branches. It only reads. Read [references/github-sources.md](references/github-sources.md) to pick from its output: what each organization and OEM publishes, codenames that differ from the phone's (`merlin` is `merlinx` in LineageOS), how branch names map to Android versions, and the local manifest.
+It first checks a list of known organizations, `assets/known-orgs.tsv`: thirteen ROM organizations (LineageOS, TheMuppets, crDroid, CalyxOS, Infinity X and more) and over seventy that maintain one platform (such as `mt6768-dev` and `xiaomi-sm6150`). Only when no tree there carries the codename does it search all of GitHub; `--search` forces the search. It also lists the OEM's own sources. For each repository it prints the last push and the newest branches. It only reads. Read [references/github-sources.md](references/github-sources.md) to pick from its output: what each organization and OEM publishes, codenames that differ from the phone's (`merlin` is `merlinx` in LineageOS), how branch names map to Android versions, and the local manifest.
 
 ### Source 2: The connected phone and its stock firmware
 
