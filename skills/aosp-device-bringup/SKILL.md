@@ -51,15 +51,17 @@ It saves `getprop`, kernel version, fstab, VINTF manifests, the vendor file list
 | Dynamic partitions, A/B, virtual A/B               | `BOARD_SUPER_PARTITION_*`, `AB_OTA_UPDATER`, `AB_OTA_PARTITIONS`        |
 | Build type, bootloader lock                        | Whether `adb root` works, and whether the phone can be flashed at all   |
 
+**When the summary warns about a custom ROM** (the fingerprint names an older Android than the phone runs), the ROM spoofs its fingerprints, and often the bootloader state too, to pass Play Integrity. Don't take the firmware version from them. That ROM was built from trees that exist: search for the codename the phone reports (`merlinx` rather than `merlin`, for example) and for the ROM's own GitHub organization, and read the firmware its vendor tree names. The user can also tell you which ROM it is. A codename that differs between system and vendor (the summary warns about this too) means searching under both names.
+
 ## Step 2: Get the trees
 
 ### Source 1: Search GitHub
 
 ```bash
-bash scripts/find-trees.sh <oem> <codename> [platform]    # e.g. xiaomi sweet sm6150; needs gh, logged in
+bash scripts/find-trees.sh [--search] <oem> <codename> [platform]    # e.g. xiaomi sweet sm6150; needs gh, logged in
 ```
 
-It checks LineageOS, TheMuppets, crDroid, Evolution X, DerpFest, PixelOS and AOSPA, then the rest of GitHub, then the OEM's own sources. For each repository it prints the last push and the newest branches. It only reads. Read [references/github-sources.md](references/github-sources.md) to pick from its output: what each organization and OEM publishes, how branch names map to Android versions, and the local manifest.
+It first checks a list of known organizations, `assets/known-orgs.tsv`: twelve ROM organizations (LineageOS, TheMuppets, crDroid, Infinity X and more) and over seventy that maintain one platform (such as `mt6768-dev` and `xiaomi-sm6150`). Only when no tree there carries the codename does it search all of GitHub; `--search` forces the search. It also lists the OEM's own sources. For each repository it prints the last push and the newest branches. It only reads. Read [references/github-sources.md](references/github-sources.md) to pick from its output: what each organization and OEM publishes, codenames that differ from the phone's (`merlin` is `merlinx` in LineageOS), how branch names map to Android versions, and the local manifest.
 
 ### Source 2: The connected phone and its stock firmware
 
@@ -116,7 +118,7 @@ Trees from LineageOS, crDroid, Evolution X, DerpFest or PixelOS don't build on p
 
 ## Sources
 
-- `scripts/find-trees.sh` checks the organizations and OEM sources in `references/github-sources.md`
+- `assets/known-orgs.tsv`: the organizations `find-trees.sh` checks, collected and checked on 2026-12-07
 - [LineageOS devices](https://wiki.lineageos.org/devices/) and [LineageOS on GitHub](https://github.com/LineageOS)
 - [TheMuppets](https://github.com/TheMuppets) (blobs for LineageOS trees)
 - [extract-utils](https://github.com/LineageOS/android_tools_extract-utils)

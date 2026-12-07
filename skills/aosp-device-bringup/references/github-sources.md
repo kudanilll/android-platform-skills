@@ -4,22 +4,40 @@ Read with source 1 (search GitHub) and source 3 (links from the user) of the aos
 
 ## Contents
 
+- Codenames: the tree name can differ from the phone's
 - ROM organizations that maintain device trees
+- Organizations for one platform or one phone
 - What each OEM publishes
 - Matching a branch to your Android version
 - Adding the trees with a local manifest
 
+## Codenames: the tree name can differ from the phone's
+
+LineageOS codenames are unique across all OEMs, so a phone whose codename another phone already took gets a new one. The Redmi Note 9 is `merlin`, but LineageOS already had `merlin` for a Motorola phone (`android_device_motorola_merlin`), so its trees are `android_device_xiaomi_merlinx`. Other ROMs and maintainers copy the LineageOS name.
+
+- Search under the OEM codename and under similar names. `find-trees.sh` says when no known tree carries the exact name and then searches all of GitHub, which matches names that start with it.
+- The LineageOS wiki page for the model gives the name it uses.
+- A phone running a ROM built from renamed trees reports the new name on the vendor side (`ro.product.vendor.device`) and may report the OEM name on the system side. `device-info.sh` warns when they differ.
+- Name your own tree and lunch product after the tree you start from, so the dependencies keep working.
+
 ## ROM organizations that maintain device trees
 
-| Organization                                                | Notes                                                                                                                                                                                |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `LineageOS`                                                 | The widest device list. Each device tree's `lineage.dependencies` names the trees it needs; follow it recursively. Official devices: `https://wiki.lineageos.org/devices/<codename>` |
-| `TheMuppets`                                                | Blobs for LineageOS trees: `proprietary_vendor_<oem>_<codename>` and `proprietary_vendor_<oem>_<soc>-common`, one repository each. Also mirrored at `gitlab.com/the-muppets`         |
-| `crdroidandroid`, `Evolution-X-Devices`, `DerpFest-Devices` | Based on LineageOS: `lineage_<codename>.mk` and a dependency file (`crdroid.dependencies`, `evolution.dependencies`, `lineage.dependencies`). Often keep a device LineageOS dropped  |
-| `PixelOS-Devices`                                           | Also LineageOS-derived, with `custom_<codename>.mk`, `custom.dependencies` and its own branch names (`seventeen`)                                                                    |
-| `AOSPA`                                                     | Its own `vendor/aospa` and branch names; few devices                                                                                                                                 |
+| Organization                                                                                                      | Notes                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `LineageOS`                                                                                                       | The widest device list. Each device tree's `lineage.dependencies` names the trees it needs; follow it recursively. Official devices: `https://wiki.lineageos.org/devices/<codename>` |
+| `TheMuppets`                                                                                                      | Blobs for LineageOS trees: `proprietary_vendor_<oem>_<codename>` and `proprietary_vendor_<oem>_<soc>-common`, one repository each. Also mirrored at `gitlab.com/the-muppets`         |
+| `crdroidandroid`, `Evolution-X-Devices`, `DerpFest-Devices`                                                       | Based on LineageOS: `lineage_<codename>.mk` and a dependency file (`crdroid.dependencies`, `evolution.dependencies`, `lineage.dependencies`). Often keep a device LineageOS dropped  |
+| `PixelOS-Devices`                                                                                                 | Also LineageOS-derived, with `custom_<codename>.mk`, `custom.dependencies` and its own branch names (`seventeen`)                                                                    |
+| `Infinity-X-Devices`, `RisingOS-Revived-Devices`, `AxionAOSP-Devices`, `AlphaDroid-devices`, `SuperiorOS-Devices` | Active ROM device organizations; each names its branches its own way (`alpha-16.2` in AlphaDroid)                                                                                    |
+| `AOSPA`                                                                                                           | Its own `vendor/aospa` and branch names; few devices                                                                                                                                 |
 
-`scripts/find-trees.sh` checks these organizations. If one of them stops pushing for a year, drop it from the script's `orgs` list.
+`scripts/find-trees.sh` checks these organizations for every phone. They are the rows with `*` in `assets/known-orgs.tsv`; drop a row when the organization stops pushing for a year.
+
+## Organizations for one platform or one phone
+
+Many trees live in small organizations named after a platform or a phone, kept by the maintainers of that platform: `mt6768-dev` (Xiaomi MT6768: merlinx, lancelot, earth, fire), `xiaomi-sm6150` (sweet and other SM6150 phones), `sm8150-playground`, `SM4250-Dev`, `mt6833-dev-transsion` and many more. They are often newer than the LineageOS trees, and the trees of an unofficial ROM build often come from them.
+
+`assets/known-orgs.tsv` lists them with the OEM and the codenames and platforms each one covers: every organization named after a platform that had at least two trees pushed between March and December 2026. `find-trees.sh` checks the ones that cover the phone's codename or platform. Organizations missing from the list turn up in its GitHub search, which looks for organizations whose name contains the platform or the codename, alone or after the OEM (`xiaomi-sm6150`). Treat these organizations like personal forks: use one only if the whole set comes from it and it passes the checklist in SKILL.md.
 
 ## What each OEM publishes
 

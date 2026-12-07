@@ -3,6 +3,8 @@
 # reboot, root, unlock or flash. Works on user builds; some files need root and are skipped.
 # Usage: bash device-info.sh [out-dir]   (set ANDROID_SERIAL when more than one device is on adb)
 set -u
+# Git Bash on Windows rewrites arguments like /vendor/build.prop into Windows paths before adb.exe sees them
+export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
 command -v adb >/dev/null || { echo "adb not found on PATH" >&2; exit 1; }
 n=$(adb devices | awk 'NR>1 && $2=="device"' | wc -l)
 if [ "$n" -eq 0 ]; then echo "no device on adb (check USB debugging, or usbipd in WSL)" >&2; exit 1; fi
@@ -41,8 +43,18 @@ save services.txt service list
 save hals.txt lshal
 save display.txt 'wm size; wm density'
 
+pv() { local v; v=$(prop "$1"); echo "${v:--}"; } # "-" for an unset property
+release=$(prop ro.build.version.release)
+fp=$(prop ro.build.fingerprint)
+fp_release=$(echo "$fp" | cut -d: -f2 | cut -d/ -f1)
+sys_codename=$(prop ro.product.system.device)
 {
   echo "codename:            $codename ($(prop ro.product.vendor.brand) $(prop ro.product.vendor.model))"
+  [ -n "$sys_codename" ] && [ "$sys_codename" != "$codename" ] &&
+    echo "  WARN: system says $sys_codename, vendor says $codename. Search trees under both names"
+  echo "build:               $(pv ro.build.display.id)  $(prop ro.modversion)"
+  [ -n "$fp_release" ] && [ "$fp_release" != "$release" ] &&
+    echo "  WARN: the fingerprint says Android $fp_release but the phone runs $release: a custom ROM that spoofs fingerprints. The fingerprints and the bootloader state below may be fake; read the ROM's vendor tree for the firmware its blobs need"
   echo "platform / hardware: $(prop ro.board.platform) / $(prop ro.hardware)"
   echo "Android / SDK:       $(prop ro.build.version.release) / $(prop ro.build.version.sdk), $(prop ro.build.type) build"
   echo "first API level:     $(prop ro.product.first_api_level)  (PRODUCT_SHIPPING_API_LEVEL)"
@@ -51,8 +63,8 @@ save display.txt 'wm size; wm density'
   echo "vendor fingerprint:  $(prop ro.vendor.build.fingerprint)  (blobs must come from this build)"
   echo "kernel:              $(sh_ uname -r | tr -d '\r')"
   echo "ABIs:                $(prop ro.product.cpu.abilist)"
-  echo "dynamic partitions:  $(prop ro.boot.dynamic_partitions)  virtual A/B: $(prop ro.virtual_ab.enabled)  A/B slot: $(prop ro.boot.slot_suffix)"
-  echo "treble / VNDK:       $(prop ro.treble.enabled) / $(prop ro.vndk.version)"
+  echo "dynamic partitions:  $(prop ro.boot.dynamic_partitions)  virtual A/B: $(pv ro.virtual_ab.enabled)  A/B slot: $(pv ro.boot.slot_suffix)"
+  echo "treble / VNDK:       $(pv ro.treble.enabled) / $(pv ro.vndk.version)"
   echo "bootloader locked:   $(prop ro.boot.flash.locked)  verified boot: $(prop ro.boot.verifiedbootstate)"
 } | tee "$out/summary.txt"
 echo

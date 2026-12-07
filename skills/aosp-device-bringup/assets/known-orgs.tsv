@@ -1,0 +1,90 @@
+# Organizations that keep device, vendor and kernel trees. Read by scripts/find-trees.sh.
+# Columns (tab-separated): org, OEMs ("*" = a ROM organization, checked for every phone), codenames and platforms its trees cover (a note for ROM organizations), last push when checked.
+# Platform organizations: every organization named after a platform with at least two trees pushed since 2026-03-01, checked 2026-12-07.
+# Drop a row when its last push is over a year old; add one when find-trees.sh --search turns up an active organization.
+LineageOS	*	Widest device list; lineage-<n> branches	2026-12
+TheMuppets	*	Blobs for LineageOS trees (also gitlab.com/the-muppets)	2026-12
+crdroidandroid	*	LineageOS-based; <n>.0 branches	2026-12
+Evolution-X-Devices	*	LineageOS-based	2026-12
+DerpFest-Devices	*	LineageOS-based	2026-12
+PixelOS-Devices	*	LineageOS-based; custom_<codename>.mk, word branches (seventeen)	2026-12
+Infinity-X-Devices	*	Project Infinity X	2026-12
+RisingOS-Revived-Devices	*	RisingOS	2026-12
+AxionAOSP-Devices	*	AxionAOSP	2026-12
+AlphaDroid-devices	*	AlphaDroid	2026-12
+SuperiorOS-Devices	*	SuperiorOS	2026-12
+AOSPA	*	Own vendor/aospa; few devices	2026-12
+exynos1280	samsung	a25x a33x a53x m33x m34x s5e8825 s5e8825-common s5e8825-scripts	2026-10-03
+Exynos9611Development	samsung	a51 f41 m21 m31 m31s universal9611 universal9611-common	2026-08-22
+motorola-sm6125	motorola	audio-dlkm doha opensource_audio-kernel rav sm6125 sm6125-common sofiap	2026-12-04
+Motorola-SM6375-Devs	motorola	fogos rhodep sm6375 sm6375-common	2026-06-27
+Motorola-SM7150	motorola	odessa sm7150-common	2026-06-12
+motorola-sm7250-devs	motorola	kiev nairo racer sm7250 sm7250-common sm8250	2026-05-26
+motorola-sm8450-devs	motorola	hiphi hiphi-kernel sm8475 sm8475-common sm8475-devicetrees sm8475-modules	2026-11-30
+mt6768-dev	xiaomi	earth fire lancelot merlinx mt6768 mt6768-common	2026-12-06
+mt6768-devs	xiaomi	dew dew-kernel sepolicy_vndr	2026-07-23
+mt6768-place	xiaomi	lancelot merlinx mt6768-common mt6768-s sepolicy_vndr	2026-09-13
+mt6768-S	xiaomi	lancelot merlinx mt6768 mt6768-common selene	2026-12-06
+mt6781-devs	xiaomi	fleur mt6781 sepolicy_vndr	2026-08-02
+mt6781-sea	xiaomi	ims mt6781 sea sea-prebuilt	2026-11-09
+mt6789-transsion	infinix	kernel_modules-6.12 modules-6.12 x6837	2026-12-06
+mt6833-dev-transsion	sony,tecno,itel	dolby lh8n li9 li9-kernel p661n p661n-kernel	2026-12-05
+mt6877-transsion	infinix	x6815d x6815d-kernel	2026-11-11
+mt6893-development	oplus	mt6893 op6893	2026-10-23
+mt6895-plato	xiaomi	mt6895 mt6895-common plato plato-miuicamera sepolicy_vndr	2026-11-19
+mt6983-development	oneplus	mt6983 oneplus_mt6983 sepolicy_vndr vitamin vitamin-kernel	2026-11-18
+oneplus-sm6350-devs	oneplus	billie sm6350	2026-10-14
+oneplus-sm8350-devs	oneplus,realme	martini porsche sm8350 sm8350-common	2026-09-01
+oneplus-sm8650-clo	oneplus	oplus sm8650-clo	2026-12-03
+realme-mt6785-devs	realme,oppo	camera mt6785 rm6785 sepolicy_vndr	2026-12-03
+Redmi-MT6768-Nyari	xiaomi	merlinx merlinx-s mt6768-common mt6768-common-s mt6768-s mt6768-s-vr	2026-07-09
+samsung-mt6768-aosp	samsung	a22 a32 f22 m22 m32 mt6768 mt6768-common mt6768-k419	2026-11-29
+samsung-sm6225-dev	samsung	a05s a05s-devicetrees a05s-modules	2026-10-10
+samsung-sm7225	samsung	a42xq a52xq gts7xllite m23xq sm7225 sm7225-common	2026-11-17
+samsung-sm8450-dev	samsung	gts8wifi opensource_agm opensource_arpal-lx sm8450 sm8450-modules	2026-04-21
+samsung-sm8475-dev	samsung	b4q q4q sm8450 sm8450-devicetrees sm8450-modules sm8475-common	2026-11-12
+samsung-sm8550-cola2261	samsung	dm1q dm2q dm3q sm8550 sm8550-common sm8550-devicetrees sm8550-modules	2026-12-02
+samsung-sm8550-tab	samsung	gts9wifi sm8550 sm8550-common sm8550-devicetrees sm8550-modules	2026-11-29
+samsung-sm8650	samsung	e3q sm8650-common sm8650-modules	2026-07-18
+sdm660-hwc	xiaomi	jason sdm660-common	2026-06-11
+sdm660-motorola	motorola	beckham msm8998 msm8998-common msm8998-common-kernel	2026-11-09
+sdm845-old	xiaomi	polaris sdm845-common sdm845_419 sepolicy sepolicy_vndr	2026-05-16
+SM4250-Dev	realme	bengal-common rmx2195 sm4250-common	2026-12-05
+sm4450-devs	xiaomi	sky sky-modules	2026-06-29
+sm4450-river-tibet-project	xiaomi	sky sky-6.12 sky-devicetrees-6.12 sky-modules sm4450-common	2026-12-06
+sm6225-515-developments	xiaomi	creek sapphiren sm6225-common topaz xun	2026-10-13
+SM6225-Android-Playground	xiaomi	sepolicy sepolicy_vndr_sm6225 tapas tapas-kernel tapas-miuicamera	2026-09-05
+sm6225-dev	xiaomi	camera opensource_data-ipa-cfg-mgr opensource_dataipa sepolicy sepolicy_vndr sm6225 sm6225-devicetrees sm6225-modules spes-5.15	2026-08-21
+SM6225-Development	xiaomi	sepolicy sepolicy_vndr_sm6225 tapas tapas-kernel	2026-10-11
+SM6225-Motorola	motorola	devon devon-ofrp hawao rhode sm6225 sm6225-common	2026-07-29
+SM6375-PRO	motorola	dolby opensource_fm-commonsys sm6375	2026-10-15
+SM7250-Developers	xiaomi,samsung	gta9p monet sm7250 sm7250-common	2026-06-17
+sm8150-playground	xiaomi	sm8150 vayu vayu-camera	2026-10-28
+SM8250-Common	realme,oplus	bitra camera sm8250 sm8250-common spartan	2026-11-27
+SM8250-Development	xiaomi	apollon cmi sm8250 sm8250-common umi	2026-03-28
+SM8550-RTWO	motorola	rtwo sm8550-common	2026-11-30
+sm8650-devs	xiaomi	chenfeng chenfeng-kernel chenfeng-miuicamera sepolicy_vndr shennong shennong-kernel	2026-08-04
+sm8650-s24-development	samsung	e1q sm8650-common-lineage-22.2	2026-08-29
+SM8650Dev	xiaomi	houji houji-bt-kernel houji-camera houji-camera-devicetree houji-dataipa houji-datarmnet houji-datarmnet-ext houji-devicetrees houji-display houji-dsp-kernel houji-mm-drivers houji-mmrm-driver houji-multimedia houji-securemsm-kernel houji-synx-kernel houji-touch houji-wlan sm8650-common	2026-12-01
+SM8750-AB	xiaomi	annibale annibale-kernel	2026-06-21
+xiaomi-mt6765-devs	xiaomi	certus mt6765	2026-07-04
+xiaomi-mt6785-dev	xiaomi	mt6785 rosemary	2026-12-06
+xiaomi-mt6853-devs	xiaomi	cannon	2026-12-02
+xiaomi-mt6893-dev	xiaomi	agate ares chopin mt6893 mt6893-common	2026-07-05
+xiaomi-mt6895-devs	xiaomi	mt6895 mt6895-common mt6895-devicetrees plato sepolicy_vndr xaga	2026-11-26
+xiaomi-mt6983-devs	xiaomi	daumier matisse mt6983 mt6983-common	2026-08-20
+xiaomi-sm4450-sky	xiaomi	sky sky-modules sky-old	2026-08-06
+xiaomi-sm6150	xiaomi	davinci phoenix sm6150 sm6150-common sweet violet	2026-11-28
+xiaomi-sm6225-ad	xiaomi	sapphire-back sapphire-kernel sepolicy_vndr sm6225-common-back	2026-03-07
+xiaomi-sm6225-devs	xiaomi	sm6225-devicetrees sm6225-modules	2026-08-31
+Xiaomi-sm6375-developers	xiaomi	opensource_agm opensource_arpal-lx opensource_data-ipa-cfg-mgr opensource_dataipa sepolicy_vndr spring-prebuilt	2026-05-12
+xiaomi-sm6375-devs	xiaomi	gemstone moonstone sm6375-common veux	2026-05-11
+xiaomi-sm7225-devs	xiaomi	gauguin	2026-12-05
+xiaomi-sm7225-mainline	xiaomi	gauguin_mainline mainline	2026-12-06
+xiaomi-sm7435-garnet	xiaomi	garnet garnet-miuicamera sm7435 sm7435-devicetrees sm7435-modules	2026-11-20
+xiaomi-sm8150-devs	xiaomi	cepheus nabu raphael sm8150 sm8150-common vayu	2026-12-05
+xiaomi-sm8250-devs	xiaomi	alioth apollon cmi lmi munch psyche sm8250 sm8250-common thyme umi	2026-09-24
+xiaomi-sm8450-mondrian	xiaomi	mondrian sm8450 sm8450-devicetrees sm8450-modules	2026-09-28
+Xiaomi-SM8475	xiaomi	liuqin-kernel sm8450-common	2026-05-12
+xiaomi-sm8550-devs	xiaomi	fuxi ishtar nuwa opensource_arpal-lx sheng sm8550 sm8550-common sm8550-devicetrees sm8550-modules socrates vermeer	2026-12-06
+xiaomi-sm8750-onyx	xiaomi	onyx onyx-kernel onyx-miuicamera opensource_agm opensource_arpal-lx opensource_display-core sepolicy sm8735 sm8735-devicetrees sm8735-modules	2026-08-29
