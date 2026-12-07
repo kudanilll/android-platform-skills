@@ -1,6 +1,6 @@
 ---
 name: aosp-build
-description: 'Use when syncing, configuring or building an AOSP tree or a ROM based on AOSP, or when testing a platform change on a device or in Cuttlefish, including from Windows through WSL. Covers repo init and sync, picking the branch, lunch targets and release configs (aosp_current, trunk_staging, cp4a and the like), m and mm, pushing rebuilt modules with adb sync, and reading failed builds ("ninja: build stopped: subcommand failed", out/error.log).'
+description: 'Use when syncing, configuring or building an AOSP tree or a ROM based on AOSP, or when testing a platform change on a device or in Cuttlefish, including from Windows through WSL. Covers repo init and sync, picking the branch, lunch targets and release configs (aosp_current, trunk_staging, cp4a and the like), m and mm, pushing rebuilt modules with adb sync, reading failed builds ("ninja: build stopped: subcommand failed", out/error.log), and signing release builds with your own keys (test-keys vs release-keys, sign_target_files_apks, APEX and AVB keys, full and incremental OTAs, moving users to new keys).'
 ---
 
 # AOSP Build
@@ -185,6 +185,20 @@ Then fix it and rebuild only what failed: `m <module>` from the `FAILED:` line, 
 
 `m installclean` removes installed files when the image has stale ones. `m clobber` deletes `out/` and costs a full rebuild. Use it only after reading the error.
 
+## Release builds: signing with your own keys
+
+A normal build is signed with public test keys (`ro.build.tags=test-keys`). Before users install a build, or before any change of keys, read [references/release-signing.md](references/release-signing.md). It covers which keys a build needs, signing, OTAs, checks, moving users off test-keys, and AVB.
+
+```bash
+m target-files-package otatools otatools-package   # on the build machine, after lunch
+bash scripts/make-keys.sh <keydir> <target_files.zip> '/C=ID/O=<rom>/CN=<rom> release'   # once
+bash scripts/sign-release.sh <keydir> <target_files.zip> <outdir> [<previous signed target_files.zip>]
+```
+
+- `-d` alone leaves APEX, AVB, `bluetooth`, `nfc` and module keys as public test keys. `sign-release.sh` maps them all from the target-files `META/` files.
+- Moving from test-keys keeps system app data, but the first release-keys OTA must be signed with the old key (`OTA_KEY=<absolute path>/testkey`). A `PRESIGNED` prebuilt in a shared UID can bootloop the device.
+- Relocking the bootloader works only where it accepts a user key, such as `avb_custom_key` on Pixels.
+
 ## Common mistakes
 
 | Mistake                                         | Instead                                                                        |
@@ -201,12 +215,16 @@ Then fix it and rebuild only what failed: `m <module>` from the `FAILED:` line, 
 | Building in Git Bash or PowerShell on Windows   | Build in WSL 2, with the tree in `~/aosp`                                      |
 | A tree under `/mnt/c` or `/mnt/e` in WSL        | A tree in the WSL filesystem                                                   |
 | `m clobber` as the first fix                    | Read the first `FAILED:` block in `out/error.log`                              |
+| Publishing a `test-keys` build                  | Sign it: `scripts/sign-release.sh`                                             |
+| `sign_target_files_apks -d` alone               | Also map APEX, AVB and the keys `-d` skips; `sign-release.sh` does it          |
+| A data wipe "needed" to change keys             | System apps keep data. Sign the first OTA with the old key                     |
 
 ## Sources
 
 - [Download the Android source](https://source.android.com/docs/setup/download)
 - [Build Android](https://source.android.com/docs/setup/build/building)
 - [Hardware requirements](https://source.android.com/docs/setup/start/requirements)
+- [Sign builds for release](https://source.android.com/docs/core/ota/sign_builds)
 - [google/android-cuttlefish](https://github.com/google/android-cuttlefish): host packages and `cvd`
 - `build/release/release_config_map.textproto` and `build/make/core/build_id.mk` in the tree
 - Build guides of ROMs close to AOSP, for ideas: [GrapheneOS](https://grapheneos.org/build) (Pixel vendor files with `adevtool`, signing releases with your own keys, kernels) and [CalyxOS](https://calyxos.org/docs/development/build/)
