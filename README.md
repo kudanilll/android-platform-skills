@@ -10,12 +10,13 @@ The skills target current AOSP from [android.googlesource.com](https://android.g
 
 ## Skills
 
-| Skill                                                      | Use it for                                                                                                                                                                                                                                                              |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [aosp-build](skills/aosp-build/SKILL.md)                   | Checking the build machine and phone, then syncing and building AOSP: branches, lunch targets and release configs, fast module testing with `adb sync`, Cuttlefish, and reading failed builds                                                                           |
-| [aosp-device-bringup](skills/aosp-device-bringup/SKILL.md) | Bringing up a phone that AOSP does not support: getting device, vendor and kernel trees from a GitHub search (LineageOS, other ROMs and OEM sources), from the connected phone and its firmware, or from links the user gives, and porting LineageOS trees to pure AOSP |
+| Skill                                                          | Use it for                                                                                                                                                                                                                                                              |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [aosp-build](skills/aosp-build/SKILL.md)                       | Checking the build machine and phone, then syncing and building AOSP: branches, lunch targets and release configs, fast module testing with `adb sync`, Cuttlefish, and reading failed builds                                                                           |
+| [aosp-device-bringup](skills/aosp-device-bringup/SKILL.md)     | Bringing up a phone that AOSP does not support: getting device, vendor and kernel trees from a GitHub search (LineageOS, other ROMs and OEM sources), from the connected phone and its firmware, or from links the user gives, and porting LineageOS trees to pure AOSP |
+| [aosp-device-debugging](skills/aosp-device-debugging/SKILL.md) | Finding why a build fails on a phone: bootloops, a phone stuck in fastboot, kernel panics, tombstones, ANRs, HALs that keep restarting and SELinux denials, with a read-only log collector and safe fastboot use                                                        |
 
-More are planned: SELinux policy, framework changes, and debugging on devices.
+More are planned: SELinux policy, kernel builds, and framework changes.
 
 ## Layout
 
