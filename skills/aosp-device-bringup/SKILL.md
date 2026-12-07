@@ -1,6 +1,6 @@
 ---
 name: aosp-device-bringup
-description: "Use when building AOSP or an AOSP-based ROM for a phone that AOSP does not support (any non-Pixel device), when looking for its device, vendor or kernel trees on GitHub or from the OEM, when the user gives links to device trees, when collecting device information or proprietary blobs from a connected phone or its stock firmware, or when porting LineageOS device trees to pure AOSP (lineage_<device>.mk, lineage.dependencies, TARGET_KERNEL_SOURCE, hardware/qcom-caf, extract-files.py, proprietary-files.txt)."
+description: "Use when building AOSP or an AOSP-based ROM for a phone that AOSP does not support (any non-Pixel device), when looking for its device, vendor or kernel trees on GitHub or from the OEM, when the user gives links to device trees, when collecting device information or proprietary blobs from a connected phone or its stock firmware, when booting a new port for the first time (bootloop, stuck boot animation, no adb, black screen), or when porting LineageOS device trees to pure AOSP (lineage_<device>.mk, lineage.dependencies, TARGET_KERNEL_SOURCE, hardware/qcom-caf, extract-files.py, proprietary-files.txt)."
 ---
 
 # AOSP Device Bring-up
@@ -103,18 +103,29 @@ Trees from LineageOS, crDroid, Evolution X, DerpFest or PixelOS don't build on p
 - `hardware/qcom-caf`, `device/qcom/sepolicy_vndr` and `tools/extract-utils` are not in AOSP: add them to the local manifest.
 - Iterate with `m nothing`. Fix VINTF errors; don't turn the check off.
 
+## Step 5: Boot it, one milestone at a time
+
+**Read [references/boot-milestones.md](references/boot-milestones.md) before the first flash.** It has the twelve milestones from a passing build to a phone ready for release, each with the proof that it is reached, where to look first when a boot fails, and the actions that need the user.
+
+- Before the first flash: a tested way back to stock, a `userdebug` build, and a kernel log path (pstore).
+- One change per flash, written down. Build and boot workarounds (permissive SELinux, disabled verification, `BUILD_BROKEN_*`) are temporary, never the fix.
+- A build that passes, or one boot, is not done. Report the last milestone proven, and what proves it.
+
 ## Common mistakes
 
-| Mistake                                                           | Instead                                                                       |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Guessing the LineageOS branch for an Android version              | Compare `BUILD_ID` prefixes (`CP…` = Android 17 = `lineage-24.0`)             |
-| Keeping `TARGET_KERNEL_SOURCE` on pure AOSP                       | Prebuilt kernel, or port `kernel.mk`                                          |
-| One TheMuppets repository for all devices of an OEM               | One per device and one per common tree: `proprietary_vendor_<oem>_<codename>` |
-| Device tree from one ROM, vendor or kernel tree from another      | One ROM and one branch for the whole set                                      |
-| Blobs from a different firmware build than the phone runs         | Match `ro.vendor.build.fingerprint`, or extract again                         |
-| Blobs from `adb pull` on a user build                             | The stock firmware package or a dump                                          |
-| Disabling VINTF checks to get past a build error                  | Fix the manifest or the matrix                                                |
-| Rebooting to the bootloader, unlocking or flashing without asking | Ask the user every time; unlocking wipes the phone                            |
+| Mistake                                                                 | Instead                                                                       |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Guessing the LineageOS branch for an Android version                    | Compare `BUILD_ID` prefixes (`CP…` = Android 17 = `lineage-24.0`)             |
+| Keeping `TARGET_KERNEL_SOURCE` on pure AOSP                             | Prebuilt kernel, or port `kernel.mk`                                          |
+| One TheMuppets repository for all devices of an OEM                     | One per device and one per common tree: `proprietary_vendor_<oem>_<codename>` |
+| Device tree from one ROM, vendor or kernel tree from another            | One ROM and one branch for the whole set                                      |
+| Blobs from a different firmware build than the phone runs               | Match `ro.vendor.build.fingerprint`, or extract again                         |
+| Blobs from `adb pull` on a user build                                   | The stock firmware package or a dump                                          |
+| Disabling VINTF checks to get past a build error                        | Fix the manifest or the matrix                                                |
+| Calling the port done because it built or booted once                   | Report the last milestone proven, from `references/boot-milestones.md`        |
+| Several changes in one flash                                            | One change per flash, so the result says what caused it                       |
+| Copying partition sizes, cmdline or panel settings from a similar phone | Take them from this phone's stock images and device-info output               |
+| Rebooting to the bootloader, unlocking or flashing without asking       | Ask the user every time; unlocking wipes the phone                            |
 
 ## Sources
 
