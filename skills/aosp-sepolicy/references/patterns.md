@@ -10,6 +10,7 @@ Each pattern names the files in the device's vendor policy directory (the one in
 - A new vendor daemon
 - A HAL service (AIDL and HIDL)
 - A vendor property
+- A ROM property
 - Owner and mode instead of dac_override
 - Checking a change on the phone
 
@@ -120,6 +121,21 @@ get_prop(foo, vendor_foo_prop)
 - A line without `exact` is a prefix, and the longest match wins. Grep for an existing prefix (`persist.vendor.camera.`) first; with Qualcomm's `sepolicy_vndr` or MediaTek's policy in the tree, a new prefix of yours can take names they label, so use `exact` for single properties. Names start with `vendor.`, `persist.vendor.` or `ro.vendor.`; types with `vendor_`.
 - Values set in `vendor/build.prop` or with `setprop` in a vendor `.rc` are set by `vendor_init`: `set_prop(vendor_init, vendor_foo_prop)`.
 - The build checks names on phones whose `PRODUCT_SHIPPING_API_LEVEL` is 29 (Android 10) or higher, and the `vendor_` type names from 30 (Android 11). `persist.camera.` stays allowed up to 30, for camera blobs that use it. A blob that reads another name outside the namespace can't be renamed: find another way to give it the value, rather than `BUILD_BROKEN_VENDOR_PROPERTY_NAMESPACE`.
+
+## A ROM property
+
+Properties the ROM adds (`ro.myrom.version`, `persist.myrom.feature_x`) are platform properties, not vendor ones. Label them in the ROM's private policy on system_ext (`SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS`) or product (`PRODUCT_PRIVATE_SEPOLICY_DIRS`), with the `system_` macros. This is how LineageOS labels `ro.lineage.*` (`device/lineage/sepolicy/common/private`).
+
+```
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += vendor/myrom/sepolicy/private   # product makefile; the files below go in that directory
+system_internal_prop(myrom_feature_prop)                  # property.te
+persist.myrom.feature_x   u:object_r:myrom_feature_prop:s0 exact bool   # property_contexts
+set_prop(system_app, myrom_feature_prop)                  # system_app.te; set_prop also lets it read
+```
+
+- `system_internal_prop`: only platform processes may read or set it. `system_restricted_prop`: vendor processes may read it, only platform processes set it. `system_public_prop`: no restriction.
+- **Read-only values from the build** (`ro.myrom.version` in `product/etc/build.prop`) can take `build_prop`, the type of `ro.build.*`: every domain may read it and only init sets it. A type of your own needs `get_prop()` for each reader, as LineageOS does with `custom_version_prop` and `get_prop(system_app, custom_version_prop)`.
+- **An unlabeled property stays `default_prop`,** and only init may set it: `neverallow { domain -init } default_prop:property_service set` (`private/property.te`). No allow rule fixes the denial; the label does.
 
 ## Owner and mode instead of dac_override
 

@@ -3,6 +3,7 @@
 # Never overwrites a key: run it again after an Android upgrade to add the new APEX keys.
 #
 # Usage: bash make-keys.sh <keydir> <target_files.zip> '<subject>'
+#   keydir:  must exist (mkdir -m 700 <keydir> for a new set); it may already hold keys, such as from make_key
 #   subject: such as '/C=ID/O=MyROM/CN=MyROM release'
 #
 # Writes, in <keydir>:
@@ -16,13 +17,15 @@ set -euo pipefail
 dir=$1 tf=$2 subj=$3
 [ -f "$tf" ] || { echo "no such file: $tf" >&2; exit 1; }
 umask 077
-mkdir -p "$dir"
+# a mistyped path would quietly get a whole new set of keys
+[ -d "$dir" ] || { echo "no such directory: $dir (for a new key set: mkdir -m 700 $dir)" >&2; exit 1; }
 
 meta() { unzip -p "$tf" "META/$1"; }
 
 new() { # <name> <bits>
   [ -e "$dir/$1.pk8" ] && return 0 # .pk8 is written last, so a failed run is redone
-  openssl genrsa -out "$dir/$1.pem" "$2" 2>/dev/null
+  local log
+  log=$(openssl genrsa -out "$dir/$1.pem" "$2" 2>&1) || { echo "$log" >&2; echo "openssl genrsa failed for $1" >&2; exit 1; }
   openssl req -new -x509 -sha256 -days 10000 -key "$dir/$1.pem" -out "$dir/$1.x509.pem" -subj "$subj"
   openssl pkcs8 -topk8 -nocrypt -inform PEM -outform DER -in "$dir/$1.pem" -out "$dir/$1.pk8"
   echo "new: $1"

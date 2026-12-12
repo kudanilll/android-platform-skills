@@ -7,7 +7,7 @@ description: "Use when building a phone's kernel for an AOSP ROM or putting one 
 
 ## Overview
 
-Pure AOSP doesn't build kernels. `build/make` packs the file at `$(PRODUCT_OUT)/kernel` into `boot.img`, and the device tree copies a prebuilt there. `TARGET_KERNEL_SOURCE`, `TARGET_KERNEL_CONFIG` and `TARGET_KERNEL_CLANG_*` belong to LineageOS (`vendor/lineage/build/tasks/kernel.mk`), and AOSP ignores them without a warning. `TARGET_PREBUILT_KERNEL` is a name device makefiles read, not a build system variable. So:
+Pure AOSP doesn't build kernels. `build/make` packs the file at `$(PRODUCT_OUT)/kernel` into `boot.img`, and the device tree copies a prebuilt there. `TARGET_KERNEL_SOURCE`, `TARGET_KERNEL_CONFIG` and `TARGET_KERNEL_CLANG_*` belong to LineageOS (`vendor/lineage/build/tasks/kernel.mk`), as do `BOARD_KERNEL_IMAGE_NAME` and `BOARD_KERNEL_SEPARATED_DTBO`, and AOSP ignores them without a warning. `TARGET_PREBUILT_KERNEL` is a name device makefiles read, not a build system variable. So:
 
 1. Build the kernel outside the platform tree.
 2. Copy the outputs into a prebuilt directory.
@@ -68,7 +68,7 @@ BOARD_VENDOR_KERNEL_MODULES := $(wildcard $(DEVICE_KERNEL_DIR)/modules/*.ko)
 
 - Use the image name the old kernel used (`Image.gz`, `Image.lz4`, `Image.gz-dtb`). A bootloader that expects an appended DTB needs `Image.gz-dtb`.
 - For GKI module variables (`vendor_boot` and `vendor_dlkm` lists, `system_dlkm`), see [references/gki.md](references/gki.md).
-- Build the debug kernel with `DEVICE_KERNEL_DIR=device/<oem>/<device>-kernel/kasan m`.
+- Build the debug kernel with `DEVICE_KERNEL_DIR=device/<oem>/<device>-kernel/kasan m bootimage` when only `boot.img` changes (a legacy kernel whose drivers are built in). A full `m` would also put it into `recovery.img` and the other images. A GKI debug kernel needs its modules too: name those images ([references/gki.md](references/gki.md)). Run `m bootimage` again without the variable afterwards, to put the normal `boot.img` back in `out/`.
 - Remove what pointed at the old kernel:
   - the LineageOS `TARGET_KERNEL_*` lines
   - kernel modules in `proprietary-files.txt`, because modules built for another kernel fail on its symbol CRCs or its `vermagic`
@@ -80,7 +80,7 @@ BOARD_VENDOR_KERNEL_MODULES := $(wildcard $(DEVICE_KERNEL_DIR)/modules/*.ko)
 1. **Back up first:**
    - the phone's `boot`, `dtbo`, `vbmeta` and the partitions it has of `init_boot` (launched with Android 13 or later), `vendor_boot` (header 3 or 4) and `recovery` (no recovery-as-boot), from the build it runs now (the ROM's `out/` or its OTA package)
    - the stock firmware images
-2. **Kernel-only changes:** try `fastboot boot out/target/product/<device>/boot.img` first. It boots once from RAM, with the phone's current dtbo, `vendor_boot` and modules, and writes nothing. It is wrong for changes that need new modules or a new dtbo. On phones with `init_boot`, `boot.img` holds only the kernel, and whether `fastboot boot` works depends on the bootloader.
+2. **Kernel-only changes:** try `fastboot boot out/target/product/<device>/boot.img` first. It boots once from RAM, with the phone's current dtbo, `vendor_boot` and modules, and writes nothing. It is wrong for changes that need new modules or a new dtbo. On phones with `init_boot`, `boot.img` holds only the kernel. Some bootloaders refuse `fastboot boot`; then flash `boot` after the backup, and roll back with the saved image.
 3. **Changes that need new modules, a new dtbo or a new `vendor_boot`:** flash the images of one build together, after the user agrees:
    - `boot`, `dtbo`, `vbmeta`, and `init_boot` and `vendor_boot` where they exist, in the bootloader. With a separate `recovery` partition, the build puts the new kernel there too; flash it only after `boot` is proven
    - `vendor_dlkm` and `system_dlkm` in fastbootd (`fastboot reboot fastboot`)

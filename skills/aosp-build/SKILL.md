@@ -182,6 +182,7 @@ Then fix it and rebuild only what failed: `m <module>` from the `FAILED:` line, 
 | API lint or `current.txt` mismatch after changing a public API                | Run `m update-api`, then review the API file diff and commit it                                      |
 | `Killed`, or Java or Metalava out of memory                                   | Too many jobs for the RAM. Retry with `m -j<fewer>`, and check `dmesg`                               |
 | Errors in files you did not change, after a `repo sync`                       | A half-synced tree. Run `repo sync` again, then `repo status` to find local edits blocking it        |
+| `repo init` in WSL: `gpg: can't open '/tmp/.git_vtag_tmp…'`                   | git's `gpg.program` is a Windows `gpg.exe`. `check-host.sh` prints the override for the run          |
 
 `m installclean` removes installed files when the image has stale ones. `m clobber` deletes `out/` and costs a full rebuild. Use it only after reading the error.
 

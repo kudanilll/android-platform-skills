@@ -51,14 +51,15 @@ END {
   for (i = 2; i <= m; i++) { v = order[i]; for (j = i - 1; j >= 1 && n[order[j]] < n[v]; j--) order[j + 1] = order[j]; order[j + 1] = v }
   for (i = 1; i <= m && i <= max; i++) {
     k = order[i]; split(k, a, SUBSEP); s = a[1]; t = a[2]; c = a[3]
-    if (s ~ apps)
+    # an unlabeled property is fixed by its label, whichever domain reads it
+    if (c == "file" && t ~ /^(vendor_)?default_prop$/)
+      hint = "PROPERTY: reading a property that has no label of its own. The denial lacks its name: look for libc \"Access denied finding property\" in logcat. Label it in property_contexts, then get_prop(). For apps to read it, pick a type they may read, such as build_prop for a read-only build value"
+    else if (s ~ apps)
       hint = "APP: an app domain; usually blocked by design. Fix the app or the service it calls; do not widen app domains"
     else if (c ~ /^cap/ && P[k] ~ /dac_(override|read_search)/)
       hint = "OWNER/MODE: the file owner or mode keeps this process out. Find the file from the error the process logs (\"Failed to write ...\"), stat it: a mode changed after boot points at whatever changed it. Else fix chown/chmod in the .rc, or the service user and groups; do not allow dac_*"
     else if (c == "property_service")
-      hint = "PROPERTY: setting a property. Label it in property_contexts (vendor. or persist.vendor. name, vendor_ type), then set_prop()"
-    else if (c == "file" && t ~ /^(vendor_)?default_prop$/)
-      hint = "PROPERTY: reading a property that has no label of its own. The denial lacks its name: look for libc \"Access denied finding property\" in logcat. Label it in property_contexts, then get_prop()"
+      hint = "PROPERTY: setting a property. Label it in property_contexts (set by a vendor process: vendor. name, vendor_ type, vendor policy; set by the ROM or a system app: system_*_prop in the system_ext policy of the ROM), then set_prop(). No allow rule works on default_prop: a neverallow forbids it"
     else if (c == "file" && t ~ /_prop$/)
       hint = "PROPERTY: reading a property. If intended, get_prop(" s ", " t ")"
     else if (t == "unlabeled")

@@ -62,8 +62,18 @@ else
   else
     warn "not Debian or Ubuntu: check the build packages by hand"
   fi
-  command -v repo >/dev/null && ok "repo" || { miss "repo"; missing_pkgs+=(repo); }
+  if command -v repo >/dev/null; then ok "repo"
+  # a non-login shell (ssh host cmd, wsl.exe -- bash) may not have the user's bin directories on PATH
+  elif [ -x ~/.local/bin/repo ] || [ -x ~/bin/repo ]; then
+    r=~/.local/bin/repo; [ -x "$r" ] || r=~/bin/repo
+    warn "repo in $r, not on this shell's PATH: add its directory to PATH in ~/.bashrc"
+  else miss "repo"; missing_pkgs+=(repo); fi
   [ -n "$(git config --global user.email 2>/dev/null)" ] && ok "git user.email set" || miss "git config --global user.name / user.email"
+  gpgp=$(git config --global gpg.program 2>/dev/null)
+  case "$gpgp" in *.exe | /mnt/[a-z]/*)
+    # repo init verifies the launcher's tag with gpg.program, and a Windows gpg can't read WSL's /tmp
+    warn "git gpg.program is $gpgp, a Windows gpg: repo init fails with \"gpg: can't open\". Run it with GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=gpg.program GIT_CONFIG_VALUE_0=/usr/bin/gpg" ;;
+  esac
   command -v tmux >/dev/null || command -v screen >/dev/null && ok "tmux or screen" || warn "no tmux or screen: a dropped SSH session kills a running sync or build"
 
   echo "== Cuttlefish (only for aosp_cf_* targets)"

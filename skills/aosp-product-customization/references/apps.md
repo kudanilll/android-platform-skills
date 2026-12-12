@@ -87,12 +87,13 @@ android_app_import {
 - `preprocessed: true` (it implies `presigned: true`) installs the APK unchanged. Any APK with `targetSdkVersion` 30 or higher needs it. With `presigned: true` alone, the build zipaligns the APK and uncompresses its libraries, which would break its v2 signature, so it stops with `must set preprocessed: true` (`build/soong/scripts/check_prebuilt_presigned_apk.py`). `presigned: true` alone is only for APKs that target 29 or lower.
 - A preprocessed APK must already be zipaligned (4 bytes) with uncompressed native libraries, and with `privileged: true` uncompressed dex too (unless the product sets `DONT_UNCOMPRESS_PRIV_APPS_DEXS`). Otherwise the build stops with `Improper zip alignment`, `Contains compressed JNI libraries` or `Contains compressed dex files and is privileged`. For an APK you can't rebuild, `skip_preprocessed_apk_checks: true` installs it anyway; the build refuses that flag on an APK that has none of these issues.
 - `certificate: "platform"` or another key re-signs the APK instead; then only updates signed with that key install over it.
+- `android_app_import` checks the APK's `<uses-library>` tags against `uses_libs` and `optional_uses_libs` and stops with `mismatch or misordering in the <uses-library> tags`. Copy them in the APK's order from `aapt2 dump badging <apk> | grep uses-library`: `uses-library` lines go in `uses_libs`, `uses-library-not-required` lines in `optional_uses_libs`.
 - Check a downloaded APK before committing it: `apksigner verify --print-certs <apk>` against the fingerprint its publisher states.
 - From `Android.mk`: `LOCAL_MODULE`, `LOCAL_SRC_FILES` → `apk`, `LOCAL_CERTIFICATE := PRESIGNED` → `presigned: true` (`preprocessed: true` for targetSdkVersion 30 and higher), `LOCAL_PRODUCT_MODULE` → `product_specific`, `LOCAL_OVERRIDES_PACKAGES` → `overrides`, `LOCAL_PRIVILEGED_MODULE` → `privileged`.
 
 ## Privileged apps and the permission allowlist
 
-`privileged: true` installs to `priv-app/`. Every privileged permission the app requests (protection level `privileged`, for example `WRITE_SECURE_SETTINGS`) must be listed for its package in an allowlist on the same partition; otherwise the phone doesn't boot (`ro.control_privapp_permissions=enforce`).
+`privileged: true` installs to `priv-app/`. Every privileged permission the app requests (protection level `privileged`, for example `WRITE_SECURE_SETTINGS`) must be listed for its package in an allowlist on the same partition; otherwise the phone doesn't boot (`ro.control_privapp_permissions=enforce`). The check runs at boot in system_server, never in the build: `Signature|privileged permissions not in privileged permission allowlist: <package> (<path>): <permission>` (older releases: `...not in privapp-permissions allowlist`).
 
 ```bp
 android_app {
@@ -114,7 +115,9 @@ android_app {
 
 - The package name is the installed APK's, the one in the logcat error, not the Gradle module name.
 - The app must also request the permission with `<uses-permission>`; the allowlist only allows it.
-- `android_app_import` has no `privapp_allowlist`: ship the XML as `prebuilt_etc { name: "...", src: "...", sub_dir: "permissions", product_specific: true }` on the app's partition, and add it to the app's `required`.
+- Only `privileged` permissions go in the allowlist. An `appop` one such as `MANAGE_EXTERNAL_STORAGE` (`signature|appop|preinstalled`) is granted to any preinstalled app, and "All files access" counts as on until the user turns it off (`Environment.isExternalStorageManager`). Check a permission's `protectionLevel` in `frameworks/base/core/res/AndroidManifest.xml`.
+- An app updated from a store skips the check (`isUpdatedSystemApp`), so a new privileged permission in a later version doesn't stop the boot.
+- `android_app_import` has no `privapp_allowlist`: ship the XML as `prebuilt_etc { name: "privapp-permissions-<app>.xml", src: "...", sub_dir: "permissions", product_specific: true }` on the app's partition, and add it to the app's `required`. The file installs under the module name unless `filename: "privapp-permissions-<app>.xml"` or `filename_from_src: true` names it, and SystemConfig reads only names ending in `.xml`.
 - Find what an app needs: the boot error lists the missing permissions; on a running userdebug build, `adb shell pm get-privapp-permissions <package>` shows what the allowlists grant.
 
 ## Platform signature and hidden APIs
@@ -154,7 +157,8 @@ android_app {
 }
 ```
 
-- A launcher: the framework's `config_recentsComponentName` names Launcher3's Quickstep recents, and there is no config for a default home app (the user picks one, or the ROM's launcher is the only one). Keeping Launcher3QuickStep for recents next to your launcher is possible, but then both are home apps. A launcher without its own recents breaks the recents button and gesture navigation; point the config at the new launcher with an overlay when it has one.
+- A launcher: the app is `Launcher3QuickStep`, which `handheld_system_ext.mk` lists itself; `Launcher3` is only a `phony` module that pulls it in (`packages/apps/Launcher3/Android.bp`). So `overrides: ["Launcher3"]` alone removes nothing: name `Launcher3QuickStep`. The framework's `config_recentsComponentName` names Quickstep's recents, and a launcher without its own recents breaks the recents button and gesture navigation; point the config at the new launcher with an overlay when it has one.
+- **Keeping Quickstep for recents** and still starting on your launcher: no `overrides`, `privileged: true` on your launcher, and `android:priority="1"` on its HOME `<intent-filter>`. There is no config for a default home app: on first boot the Home role goes to the HOME activity with the highest priority (`HomeRoleBehavior`; a tie leaves the choice to the user), and priority above 0 counts only for privileged apps (`ComponentResolver` caps the rest to 0). Launcher3 stays in Settings as a home app the user can pick.
 - A keyboard, dialer or SMS app: also set the default (`config_defaultDialer` and the like) with an overlay, or the role stays on the old package name.
 
 ## Overlays

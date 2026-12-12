@@ -42,9 +42,11 @@ fi
     [ "$n" -gt 0 ] || continue
     first=$(sh_ "ls $d/*.ko 2>/dev/null" | head -1)
     vm=$(sh_ modinfo -F vermagic "$first" | head -1)
-    # with CONFIG_MODVERSIONS the loader skips the release in vermagic and checks symbol CRCs instead
+    # with CONFIG_MODVERSIONS the loader skips the release in vermagic and checks symbol CRCs instead;
+    # without /proc/config.gz, the module's own vermagic says whether it was built with them
     if [ "${vm%% *}" = "$release" ]; then match="matches the kernel"
-    elif grep -q '^CONFIG_MODVERSIONS=y' "$out/kernel.config" 2>/dev/null; then match="release differs; MODVERSIONS on, so symbol CRCs decide: check dmesg"
+    elif grep -q '^CONFIG_MODVERSIONS=y' "$out/kernel.config" 2>/dev/null || [[ " $vm " == *" modversions "* ]]; then
+      match="release differs; MODVERSIONS on, so symbol CRCs decide: check dmesg"
     else match="DIFFERS from the kernel: will not load"; fi
     echo "  $d: $n, $(sh_ "[ -f $d/modules.load ] && echo modules.load || echo no modules.load"), vermagic ${vm%% *} ($match)"
   done

@@ -39,7 +39,8 @@ Use a `user` build for releases. `otatools` puts the signing tools in `out/host/
 
 1. Copy the target-files zip, `otatools.zip` (`find out -name otatools.zip`), and this skill's `scripts/make-keys.sh` and `scripts/sign-release.sh`.
 2. `unzip otatools.zip -d otatools` and `export PATH=$PWD/otatools/bin:$PATH`.
-3. That machine needs Python 3, Java, `unzip` and `openssl`.
+3. That machine needs Python 3, Java 21 or newer (host tools are compiled with `-target 21` or lower, also on releases that build with JDK 25: `getJavaVersion` in `build/soong/java/java.go`), `unzip` and `openssl`.
+4. Take a new `otatools.zip` with every build, so the tools match it.
 
 ## Keys
 
@@ -61,11 +62,12 @@ The list depends on the build, so read it from the target-files zip:
 bash scripts/make-keys.sh <keydir> <unsigned target_files.zip> '/C=ID/O=<rom>/CN=<rom> release'
 ```
 
-It reads `META/apkcerts.txt`, `META/apexkeys.txt` and `META/misc_info.txt` and makes every key that is missing. It never overwrites one. Run it again after an Android upgrade: new APEXes need new keys. The keys have no password. Keep `<keydir>` out of the source tree and out of git.
+It reads `META/apkcerts.txt`, `META/apexkeys.txt` and `META/misc_info.txt` and makes every key that is missing. It never overwrites one. `<keydir>` must exist (`mkdir -m 700 <keydir>` for a new set): the script refuses a missing one, so a mistyped path can't quietly make a new set. Run it again when `sign-release.sh` stops with `missing in <keydir>`, typically after an Android upgrade adds an APEX, and back the keys up after it prints `new:`. The keys have no password. Keep `<keydir>` out of the source tree and out of git.
 
 Notes:
 
 - `development/tools/make_key` asks for a password and always exits 1, even when it worked (its `EXIT` trap ends in `exit 1`). It makes RSA 2048 (the default, or `rsa`) or EC P-256 (`ec`) keys, never RSA 4096, which APEX payloads need. `make-keys.sh` uses `openssl` instead.
+- **Keys made earlier with `make_key` can stay.** Put them in `<keydir>` and run `make-keys.sh`: it adds only the missing keys (one per APEX, `avb`, and any other dev key the build uses). RSA 2048 and EC P-256 both work, for APKs and for the OTA key (recovery's `otautil/verifier.cpp` and `update_engine` verify both). Check a key's type with `openssl x509 -in <key>.x509.pem -noout -text | grep 'Public Key Algorithm'`, and whether it has a password with `openssl pkcs8 -inform DER -nocrypt -in <key>.pk8 -noout` (it fails on one that has).
 - Password-protected keys: set `ANDROID_PW_FILE` to a file. The signing tools read the passwords from it and open `$EDITOR` to add missing ones; without either, they prompt. With 70+ APEX keys, most ROMs skip passwords and encrypt the whole key directory instead.
 
 ## Sign and make the release files
@@ -76,6 +78,8 @@ bash scripts/sign-release.sh <keydir> <unsigned target_files.zip> <outdir> [<pre
 
 `DRY_RUN=1` prints the commands without running them. Read them before the first real run.
 
+Give every release its own directory, such as `~/release/<version>/`, holding that build's target-files zip, its `otatools.zip` and the outdir. Pass the previous release's `out/signed-target_files.zip` as the last argument, and keep that file: the next incremental is made from it.
+
 The script:
 
 1. Builds the `sign_target_files_apks` flags from the `META/` files: `-o -d <keydir>`, `-k` for every APK key that `-d` skips, `-e` and `--extra_apex_payload_key` for every APEX, and an AVB key for vbmeta and each partition with an `avb_<partition>_key_path`. It stops and lists the missing keys before signing.
@@ -84,7 +88,7 @@ The script:
 
 Points that are easy to miss:
 
-- `-o` replaces `otacerts.zip`, and on A/B devices the payload key, with `releasekey`. Without it, the new build still accepts OTAs signed with the public test key.
+- `-o` replaces `otacerts.zip` with `releasekey`; recovery and, on A/B devices, `update_engine` both verify OTAs against it. (It no longer replaces a separate payload key: b/116660991 in `sign_target_files_apks.py`.) Without `-o`, the new build still accepts OTAs signed with the public test key.
 - Always pass `-k` to `ota_from_target_files`. For an incremental OTA, the default key comes from the **source** build. The script does it.
 - An incremental OTA is made from the signed target-files of the previous release. Keep `signed-target_files.zip` of every published build, outside the next run's outdir: the script would overwrite it there, so it refuses. It has no secrets.
 - Signing a `userdebug` build can stop with `debug sepolicy shouldn't be included`. Release builds are `user`. If you do sign a `userdebug` build, pass `EXTRA_ARGS=--allow_gsi_debug_sepolicy`.
@@ -108,12 +112,13 @@ What PackageManager does (checked in `ReconcilePackageUtils.java`):
   - 29 or lower: that one package fails to install.
 - An app that is **not** a system app fails to update with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.
 
-What the updater does: a device checks an OTA against the keys of the build it is running (`/system/etc/security/otacerts.zip`, and the payload key on A/B). A test-keys build accepts only OTAs signed with the test key. So:
+What the updater does: a device checks an OTA against the keys of the build it is running (`/system/etc/security/otacerts.zip`). A test-keys build accepts only OTAs signed with the test key. So:
 
-- **The first release-keys build:** sign its OTA with the old key, as an absolute path: `OTA_KEY=<tree>/build/make/target/product/security/testkey`. Copy that key to the signing machine if the tree is not there; it is public. Its contents trust only `releasekey` from then on, because of `-o`.
+- **The first release-keys build:** sign its OTA with the old key, as an absolute path: `OTA_KEY=<tree>/build/make/target/product/security/testkey`. On another signing machine, `otatools.zip` already holds it (`find otatools -name testkey.pk8`); it is public. Its contents trust only `releasekey` from then on, because of `-o`.
   - Confirm which key the published builds used: `check_ota_package_signature <key>.x509.pem <an old published zip>`. A tree from LineageOS or another ROM may set `PRODUCT_DEFAULT_DEV_CERTIFICATE` to a different key.
   - Publish only the full OTA for this build. An incremental from a test-keys build re-signs nearly every APK, so it is almost as big.
 - **Later builds:** the default, `releasekey`.
+- **Builds already signed with your own keys** through `PRODUCT_DEFAULT_DEV_CERTIFICATE`: put those keys in `<keydir>` and let `make-keys.sh` add the rest. The OTA key stays `releasekey` (confirm it on an old OTA as above), and apps keep their certificates. What changes is what the variable never covered: APEXes, `avb`, and the keys of modules with a `certificate` of their own. Then remove the variable from the tree and the keys from the build machine. If that machine was shared or snapshotted, treat them as exposed (see "Keeping the keys").
 - Users who skip the first release-keys build can't OTA past it. Keep it available, or tell them to flash the full build from recovery.
 - A custom recovery may not check signatures at all. Don't rely on that.
 
@@ -141,7 +146,7 @@ Promise relocking only for devices whose vendor documents a user key, such as Pi
 - Generate them on a machine the user controls, not on a shared or cloud build VM.
 - Back them up encrypted, in two places, offline. Test the restore once.
 - If signing must run on a cloud VM or in CI, keep the keys there only as an encrypted archive (such as `gpg --symmetric`) with its passphrase in the CI secret store. Decrypt into RAM (`/dev/shm`) for the signing only, delete them on exit (`trap`), and check that the VM has no swap (`swapon --show`). Don't snapshot the VM while they are there. Run the job only for your own branches, never for pull requests from forks.
-- Never put them in the tree, in git, in CI logs (`set -x`), or under `/mnt/c` in WSL.
+- Never put them in the tree, in git, in CI logs (`set -x`), or under `/mnt/c` in WSL. `otatools.zip` packs every `.pk8`, `.pem` and `.avbpubkey` under `build/make/target/product/security`, `device/`, `vendor/`, `packages/modules` and `external/avb/test/data` (`build/soong/ui/build/finder.go`), so keys kept in the tree end up in that zip and in any CI artifact made from it.
 - Lost keys: no further OTAs to existing users; they reinstall. Leaked keys: anyone can sign OTAs and system apps that the users' devices accept. Make new keys and move users as in "Moving users off test-keys".
 
 ## Sources
