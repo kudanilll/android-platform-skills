@@ -78,16 +78,17 @@ android_app {
 android_app_import {
     name: "FDroid",
     apk: "F-Droid.apk",
-    presigned: true,          // keep its own signature: it can update itself, and its data survives updates from its store
+    preprocessed: true,       // installed byte for byte: it keeps its own signature, so it can update itself and its data survives updates from its store
     product_specific: true,
     overrides: ["Browser2"],  // optional
 }
 ```
 
-- `presigned: true` keeps the APK's signature. `certificate: "platform"` or another key re-signs it; then only updates signed with that key install over it.
+- `preprocessed: true` (it implies `presigned: true`) installs the APK unchanged. Any APK with `targetSdkVersion` 30 or higher needs it. With `presigned: true` alone, the build zipaligns the APK and uncompresses its libraries, which would break its v2 signature, so it stops with `must set preprocessed: true` (`build/soong/scripts/check_prebuilt_presigned_apk.py`). `presigned: true` alone is only for APKs that target 29 or lower.
+- A preprocessed APK must already be zipaligned (4 bytes) with uncompressed native libraries, and with `privileged: true` uncompressed dex too (unless the product sets `DONT_UNCOMPRESS_PRIV_APPS_DEXS`). Otherwise the build stops with `Improper zip alignment`, `Contains compressed JNI libraries` or `Contains compressed dex files and is privileged`. For an APK you can't rebuild, `skip_preprocessed_apk_checks: true` installs it anyway; the build refuses that flag on an APK that has none of these issues.
+- `certificate: "platform"` or another key re-signs the APK instead; then only updates signed with that key install over it.
 - Check a downloaded APK before committing it: `apksigner verify --print-certs <apk>` against the fingerprint its publisher states.
-- `preprocessed: true` for an APK already aligned and with uncompressed native libraries and dex, so the build leaves it as is.
-- From `Android.mk`: `LOCAL_MODULE`, `LOCAL_SRC_FILES` → `apk`, `LOCAL_CERTIFICATE := PRESIGNED` → `presigned: true`, `LOCAL_PRODUCT_MODULE` → `product_specific`, `LOCAL_OVERRIDES_PACKAGES` → `overrides`, `LOCAL_PRIVILEGED_MODULE` → `privileged`.
+- From `Android.mk`: `LOCAL_MODULE`, `LOCAL_SRC_FILES` → `apk`, `LOCAL_CERTIFICATE := PRESIGNED` → `presigned: true` (`preprocessed: true` for targetSdkVersion 30 and higher), `LOCAL_PRODUCT_MODULE` → `product_specific`, `LOCAL_OVERRIDES_PACKAGES` → `overrides`, `LOCAL_PRIVILEGED_MODULE` → `privileged`.
 
 ## Privileged apps and the permission allowlist
 

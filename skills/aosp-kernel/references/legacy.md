@@ -16,7 +16,7 @@ A legacy kernel (4.4 to 4.19, and 5.4 on phones that launched before GKI) is one
 - **Build it the way the ROM did, on the ROM branch that last shipped the device.** That is the only combination known to compile and boot. Check the branch in LineageOS's `hudson` repository (`lineage-build-targets`): a device can be listed on an older branch only, and the newer branch's kernel makefile may no longer handle its kernel. LineageOS (`vendor/lineage/build/tasks/kernel.mk`, `config/BoardConfigKernel.mk`) uses:
   - the platform's clang (`LLVM_AOSP_PREBUILTS_VERSION`), unless the device sets `TARGET_KERNEL_CLANG_VERSION`
   - `LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CLANG_TRIPLE=aarch64-linux-gnu-`
-  - **for kernels older than 5.10, also `CROSS_COMPILE`** (lineage-23.2 sets it; only 5.10 and newer build without GCC tools). A 4.x `Makefile` adds clang's `--target` only when `CROSS_COMPILE` is set; without it, clang builds for the host. On Ubuntu: `apt install binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi`, then `CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-` (the second one for the 32-bit vDSO)
+  - **`CROSS_COMPILE` only when the kernel's `Makefile` needs it.** lineage-23.2 passes it for kernels older than 5.10; lineage-24.0 passes it for none. Read the top `Makefile` (or `scripts/Makefile.clang`): with `CLANG_TARGET_FLAGS_arm64` in it, clang gets `--target` from `ARCH` and no GCC tools are needed (LineageOS's 4.19 mt6768 kernel has it). An older 4.x `Makefile` adds `--target` only when `CROSS_COMPILE` is set, and without it clang builds for the host. Then, on Ubuntu: `apt install binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi`, and `CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-` (the second one for the 32-bit vDSO)
   - make, flex, bison and m4 from `prebuilts/build-tools`, lz4 and pahole from `prebuilts/kernel-build-tools`, host flags pointing at those prebuilts, and `TARGET_BOARD_PLATFORM=<platform>`, which some Qualcomm trees read. On a plain Ubuntu VM, the distribution's `bc bison flex libssl-dev libelf-dev cpio` do the same job
   - `DTC_EXT=<host dtc>` when the device builds a DTBO image
 - **The platform's clang version** is `ClangDefaultVersion` in `build/soong/cc/config/global.go` (`clang-r596125` in Android 17 QPR2). Its path is `prebuilts/clang/host/linux-x86/<version>`.
@@ -28,7 +28,7 @@ A legacy kernel (4.4 to 4.19, and 5.4 on phones that launched before GKI) is one
 CLANG=$AOSP/prebuilts/clang/host/linux-x86/clang-r596125   # TARGET_KERNEL_CLANG_VERSION if the device sets one
 export PATH=$CLANG/bin:$PATH
 K="O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld CLANG_TRIPLE=aarch64-linux-gnu-"
-K="$K CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-"   # kernels older than 5.10
+K="$K CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-"   # only if the Makefile has no CLANG_TARGET_FLAGS
 K="$K DTC_EXT=$AOSP/out/host/linux-x86/bin/dtc"                            # if it builds a DTBO: m dtc in the AOSP tree first
 
 make $K <base_defconfig> <fragment>.config...                             # TARGET_KERNEL_CONFIG, same order
@@ -59,6 +59,7 @@ make O=out-kasan ... -j"$(nproc)"
   - Generic KASAN sets aside an eighth of memory for shadow and slows everything. A watchdog can bite during boot (a bark in pstore). Turn it off for the debug kernel only, through the watchdog driver's module parameter (for example `watchdog_v2.enable=0` on Qualcomm msm-4.x) or its device-tree timeout.
   - Decode reports with `scripts/decode_stacktrace.sh out-kasan/vmlinux <kernel source> < kasan.log` (needs `CONFIG_DEBUG_INFO`; with KASLR off the addresses are stable).
   - **A debug kernel never needs flashing:** `fastboot boot` the KASAN `boot.img` each session, and a reboot returns to the flashed kernel. Build it with `m bootimage`, because a full `m` would also put it into `recovery.img`.
+  - **The phone's modules don't load into it.** They were built for the normal kernel: without `CONFIG_MODVERSIONS` the `-kasan` version fails the vermagic check (`version magic ... should be ...`); with it, turning off `CFI_CLANG` removes `cfi_check` from `struct module`, so `module_layout` fails (`disagrees about version of symbol`). Don't force them in: the layout really differs. So `fastboot boot` works only for what is built in (`=y`). List what the phone loads (`adb shell lsmod`, `ls /vendor/lib/modules`); if the driver under test or one needed to boot is a module, build it as built-in for the debug kernel, or ship the modules from the KASAN build in a debug build of the vendor images.
 - **`SLUB_DEBUG` alone** (with `slub_debug=FZPU` on the cmdline) catches many heap corruptions at much lower cost. Try it before KASAN when an oops points at the allocator.
 
 ## DTB and DTBO

@@ -65,7 +65,7 @@ It reads `META/apkcerts.txt`, `META/apexkeys.txt` and `META/misc_info.txt` and m
 
 Notes:
 
-- `development/tools/make_key` asks for a password and always exits 1, even when it worked (its `EXIT` trap ends in `exit 1`). It makes RSA 2048 only, too small for APEX payloads. `make-keys.sh` uses `openssl` instead.
+- `development/tools/make_key` asks for a password and always exits 1, even when it worked (its `EXIT` trap ends in `exit 1`). It makes RSA 2048 (the default, or `rsa`) or EC P-256 (`ec`) keys, never RSA 4096, which APEX payloads need. `make-keys.sh` uses `openssl` instead.
 - Password-protected keys: set `ANDROID_PW_FILE` to a file. The signing tools read the passwords from it and open `$EDITOR` to add missing ones; without either, they prompt. With 70+ APEX keys, most ROMs skip passwords and encrypt the whole key directory instead.
 
 ## Sign and make the release files

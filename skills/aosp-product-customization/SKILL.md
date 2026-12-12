@@ -71,8 +71,8 @@ Recipes, with full module definitions: [references/apps.md](references/apps.md) 
 ```bash
 m nothing                                  # reads every Android.bp and product makefile; fast way to catch syntax and undefined modules
 m <module>                                 # build one module
-get_build_var PRODUCT_PACKAGES | tr ' ' '\n' | grep -i <name>   # is it in the final list?
-ls out/target/product/<device>/product/app out/target/product/<device>/system_ext/priv-app
+get_build_var PRODUCT_PACKAGES | tr ' ' '\n' | grep -i <name>   # is it listed? before overrides: an overridden app still shows
+ls out/target/product/<device>/product/app out/target/product/<device>/system_ext/priv-app   # after m: what is installed
 ```
 
 | Error                                                                               | Meaning                                                                                                                                                                                                                                                          |
