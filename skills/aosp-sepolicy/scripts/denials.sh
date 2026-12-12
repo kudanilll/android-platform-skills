@@ -43,7 +43,9 @@ function type(ctx,   a) { split(ctx, a, ":"); return a[3] }
 END {
   if (!total) { print "No SELinux denials found."; exit }
   generic = "^(sysfs|proc|device|vendor_file|system_file|unlabeled|default_prop|vendor_default_prop|tmpfs|rootfs|debugfs|system_data_file|vendor_data_file)$"
-  apps = "^(untrusted_app.*|isolated_app.*|ephemeral_app|sdk_sandbox.*|platform_app|priv_app|system_app|shell)$"
+  # untrusted apps (all_untrusted_apps in private/app_neverallows.te) and shell; system_app, platform_app and
+  # priv_app are ROM code that AOSP itself gives labels and rules, so they get the hints below
+  apps = "^(untrusted_app.*|isolated_.*|ephemeral_app|sdk_sandbox.*|shell)$"
   printf "%d denials in %d groups (largest first; at most %d shown)\n\n", total, length(n), max
   m = 0; for (k in n) order[++m] = k
   for (i = 2; i <= m; i++) { v = order[i]; for (j = i - 1; j >= 1 && n[order[j]] < n[v]; j--) order[j + 1] = order[j]; order[j + 1] = v }
