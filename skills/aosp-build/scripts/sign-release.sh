@@ -18,6 +18,11 @@ set -euo pipefail
 keys=$1 tf=$2 out=$3 prev=${4:-}
 dry=${DRY_RUN:-0}
 for f in "$tf" ${prev:+"$prev"}; do [ -f "$f" ] || { echo "no such file: $f" >&2; exit 1; }; done
+if [ -n "$prev" ] && [ "$prev" -ef "$out/signed-target_files.zip" ]; then
+  # signing writes that file before the incremental OTA reads the previous build from it
+  echo "the previous build is $out/signed-target_files.zip, which this run overwrites: move it or use another outdir" >&2
+  exit 1
+fi
 if [ "$dry" != 1 ]; then
   for t in sign_target_files_apks ota_from_target_files img_from_target_files check_target_files_signatures; do
     command -v "$t" >/dev/null || { echo "$t not in PATH: run 'm otatools' and add out/host/linux-x86/bin" >&2; exit 1; }

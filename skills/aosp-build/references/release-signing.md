@@ -86,7 +86,7 @@ Points that are easy to miss:
 
 - `-o` replaces `otacerts.zip`, and on A/B devices the payload key, with `releasekey`. Without it, the new build still accepts OTAs signed with the public test key.
 - Always pass `-k` to `ota_from_target_files`. For an incremental OTA, the default key comes from the **source** build. The script does it.
-- An incremental OTA is made from the signed target-files of the previous release. Keep `signed-target_files.zip` of every published build. It has no secrets.
+- An incremental OTA is made from the signed target-files of the previous release. Keep `signed-target_files.zip` of every published build, outside the next run's outdir: the script would overwrite it there, so it refuses. It has no secrets.
 - Signing a `userdebug` build can stop with `debug sepolicy shouldn't be included`. Release builds are `user`. If you do sign a `userdebug` build, pass `EXTRA_ARGS=--allow_gsi_debug_sepolicy`.
 
 ## Check before publishing
